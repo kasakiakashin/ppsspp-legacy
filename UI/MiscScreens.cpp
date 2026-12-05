@@ -570,7 +570,6 @@ void CreditsScreen::CreateDialogViews(UI::ViewGroup *parent) {
 
 	auto di = GetI18NCategory(I18NCat::DIALOG);
 	auto cr = GetI18NCategory(I18NCat::PSPCREDITS);
-	auto mm = GetI18NCategory(I18NCat::MAINMENU);
 
 	const bool portrait = GetDeviceOrientation() == DeviceOrientation::Portrait;
 
@@ -607,21 +606,6 @@ void CreditsScreen::CreateDialogViews(UI::ViewGroup *parent) {
 		right = columns->Add(new ChoiceGroupList());
 		right->Add(new Spacer(0.0f, new LinearLayoutParams(1.0f)));
 		right->GetLayoutParams()->width = columnWidth;
-	}
-
-	int rightYOffset = 0;
-	if (!System_GetPropertyBool(SYSPROP_APP_GOLD)) {
-		ScreenManager *sm = screenManager();
-		Choice *gold = new Choice(mm->T("Buy PPSSPP Gold"));
-		gold->SetIconRight(ImageID("I_ICON_GOLD"), 0.5f);
-		gold->SetImageScale(0.6f);  // for the left-icon in case of vertical.
-		gold->SetShine(true);
-		gold->SetHighlighted(true);
-
-		left->Add(new ChoiceGroup())->Add(gold)->OnClick.Add([sm](UI::EventParams) {
-			LaunchBuyGold(sm);
-		});
-		rightYOffset = 74;
 	}
 
 	ChoiceGroup *social = right->Add(new ChoiceGroup());

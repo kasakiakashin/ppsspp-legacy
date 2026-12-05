@@ -140,5 +140,3 @@ private:
 	GameBrowserViewMode viewMode_;
 	bool recentCleared_ = false;
 };
-
-void LaunchBuyGold(ScreenManager *screenManager);
