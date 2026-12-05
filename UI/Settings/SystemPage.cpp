@@ -285,6 +285,7 @@ void BuildSystemSettings(SettingsPage *page, SystemPageState *state) {
 			static_cast<PopupMultiChoice *>(view)->HideChoice(1);  // Hide "Oldest Save" if not using that mode. It doesn't make sense.
 		}
 	});
+	page->Setting(&g_Config.bAutoSaveStateOnExit);
 
 	page->Header("PSP storage settings");
 

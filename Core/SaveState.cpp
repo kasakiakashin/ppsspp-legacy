@@ -566,6 +566,52 @@ int g_screenshotFailures;
 		return QueueSave(Operation(OperationType::Save, filename, slot, callback));
 	}
 
+	static void DeleteIfExists(const Path &fn);
+
+	Path GenerateAutoSavePath(std::string_view gamePrefix) {
+		return GetSysDirectory(DIRECTORY_SAVESTATE) / StringFromFormat("%.*s_autosave.%s", STR_VIEW(gamePrefix), STATE_EXTENSION);
+	}
+
+	bool SaveNow(const Path &filename) {
+		if (!__KernelIsRunning() || IsVSHSession() || Achievements::HardcoreModeActive()) {
+			return false;
+		}
+		if (coreState == CORE_STEPPING_GE || coreState == CORE_RUNNING_GE) {
+			// Mid display list: the state wouldn't load back cleanly (see Process).
+			return false;
+		}
+
+		std::string title = g_paramSFO.GetValueString("TITLE");
+		if (title.empty()) {
+			title = PSP_CoreParameter().fileToStart.GetFilename();
+		}
+
+		u8 *buffer = nullptr;
+		size_t size = 0;
+		SaveStart state;
+		CChunkFileReader::Error result = CChunkFileReader::MeasureAndSavePtr(state, &buffer, &size);
+		if (result != CChunkFileReader::ERROR_NONE) {
+			ERROR_LOG(Log::SaveState, "Auto save: couldn't capture the state");
+			return false;
+		}
+		// SaveFile frees the buffer. Writes go to a temporary file first, so a kill halfway through
+		// leaves the previous auto save alone.
+		Path temp = filename.WithExtraExtension(".tmp");
+		result = CChunkFileReader::SaveFile(temp, title, PPSSPP_GIT_VERSION, buffer, size);
+		if (result != CChunkFileReader::ERROR_NONE) {
+			ERROR_LOG(Log::SaveState, "Auto save: couldn't write '%s'", temp.c_str());
+			DeleteIfExists(temp);
+			return false;
+		}
+		DeleteIfExists(filename);
+		if (!File::Rename(temp, filename)) {
+			ERROR_LOG(Log::SaveState, "Auto save: couldn't move '%s' into place", temp.c_str());
+			return false;
+		}
+		INFO_LOG(Log::SaveState, "Auto saved state to '%s'", filename.c_str());
+		return true;
+	}
+
 	bool Verify(Callback callback) {
 		return Enqueue(Operation(OperationType::Verify, Path(), -1, callback));
 	}

@@ -1269,6 +1269,10 @@ void NativeShutdownGraphics(GraphicsContext *graphicsContext) {
 	SaveFixedSPIRVCache();
 #endif
 
+	// The app is closing, or on Android going to the background, where it can be killed without
+	// notice. While the GPU is still up: saving flushes pending drawing.
+	AutoSaveStateIfEnabled();
+
 	graphicsContext->NotifyEmuThreadExit();
 
 	if (g_screenManager) {

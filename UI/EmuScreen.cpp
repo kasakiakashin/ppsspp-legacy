@@ -585,6 +585,8 @@ void EmuScreen::sendMessage(UIMessage message, const char *value) {
 			WARN_LOG(Log::Loader, "Can't stop during a pending boot");
 			return;
 		}
+		// Before the game's exit callback runs, which would otherwise end up in the state.
+		AutoSaveStateIfEnabled();
 		// Give the game a chance to run its registered exit callback before tearing things down.
 		// If the dispatch took, we keep running emulation; ActionAfterExitCallback (or a direct
 		// sceKernelExitGame from inside the callback) flips coreState to CORE_POWERDOWN, and
@@ -645,6 +647,7 @@ void EmuScreen::sendMessage(UIMessage message, const char *value) {
 				System_Notify(SystemNotification::DISASSEMBLY);
 			});
 		} else {
+			AutoSaveStateIfEnabled();
 			Achievements::UnloadGame();
 			PSP_Shutdown(true);
 
@@ -2212,6 +2215,24 @@ void EmuScreen::AutoLoadSaveState() {
 
 	std::string gamePrefix = SaveState::GetGamePrefix(g_paramSFO);
 
+	if (g_Config.bAutoSaveStateOnExit) {
+		// Pick up where the game was left. This comes before the auto load setting: the auto save is
+		// written last thing, so it's newer than any slot.
+		Path autoSave = SaveState::GenerateAutoSavePath(gamePrefix);
+		if (File::Exists(autoSave)) {
+			SaveState::Load(autoSave, -1, [this](SaveState::Status status, std::string_view message, std::string_view metadata) {
+				if (status == SaveState::Status::FAILURE) {
+					autoLoadFailed_ = true;
+					ShowMessageAfterSaveStateAction(status, message, metadata);
+				} else {
+					auto sy = GetI18NCategory(I18NCat::SYSTEM);
+					g_OSD.Show(OSDType::MESSAGE_SUCCESS, sy->T("Resumed where you left off"), 2.0f, "autoload");
+				}
+			});
+			return;
+		}
+	}
+
 	//check if save state has save, if so, load
 	switch (g_Config.iAutoLoadSaveState) {
 	case (int)AutoLoadSaveState::OFF: // "AutoLoad Off"
@@ -2244,6 +2265,19 @@ void EmuScreen::AutoLoadSaveState() {
 
 void EmuScreen::resized() {
 	RecreateViews();
+}
+
+bool AutoSaveStateIfEnabled() {
+	if (!g_Config.bAutoSaveStateOnExit || !PSP_IsInited()) {
+		return false;
+	}
+	// Only a game that's running, or paused (stepping also covers the pause key and frame advance):
+	// not one that's booting, quitting, or stopped on an error.
+	const bool paused = coreState == CORE_STEPPING_CPU && Core_GetExceptionInfo().type == MIPSExceptionType::NONE;
+	if (coreState != CORE_RUNNING_CPU && !paused) {
+		return false;
+	}
+	return SaveState::SaveNow(SaveState::GenerateAutoSavePath(SaveState::GetGamePrefix(g_paramSFO)));
 }
 
 bool MustRunBehind() {

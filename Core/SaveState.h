@@ -126,6 +126,13 @@ namespace SaveState {
 	// Saving to a path that already has a save pending counts as a repeat of that save.
 	bool Save(const Path &filename, int slot, Callback callback = Callback());
 
+	// The state the "save state on exit" setting writes and resumes from. It isn't a slot.
+	Path GenerateAutoSavePath(std::string_view gamePrefix);
+	// Saves right away instead of at the next Process(), and returns once the file is written. Only
+	// between frames, on the thread that runs emulation. Returns false if nothing was saved (no game,
+	// hardcore mode, the VSH, or an error).
+	bool SaveNow(const Path &filename);
+
 	CChunkFileReader::Error SaveToRam(std::vector<u8> &state);
 	CChunkFileReader::Error LoadFromRam(std::vector<u8> &state, std::string *errorString);
 

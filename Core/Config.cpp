@@ -378,6 +378,8 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("DisableHTTPS", SETTING(g_Config, bDisableHTTPS), false, CfgFlag::DONT_SAVE),
 	ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 0, CfgFlag::PER_GAME)
 		.Label(I18NCat::SYSTEM, "Auto load savestate").Choices(autoLoadSaveStateNames),
+	ConfigSetting("AutoSaveStateOnExit", SETTING(g_Config, bAutoSaveStateOnExit), false, CfgFlag::PER_GAME)
+		.Label(I18NCat::SYSTEM, "Save state on exit and resume"),
 	ConfigSetting("EnableCheats", SETTING(g_Config, bEnableCheats), false, CfgFlag::PER_GAME | CfgFlag::REPORT)
 		.Label(I18NCat::SYSTEM, "Enable Cheats"),
 	ConfigSetting("EnablePlugins", SETTING(g_Config, bEnablePlugins), true, CfgFlag::PER_GAME | CfgFlag::REPORT)

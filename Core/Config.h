@@ -409,6 +409,7 @@ public:
 	std::string sStateUndoLastSaveGame;
 	int iStateUndoLastSaveSlot;
 	int iAutoLoadSaveState; // 0 = off, 1 = oldest (deprecated), 2 = newest, 3+ = slot number + 3 (up to 5)
+	bool bAutoSaveStateOnExit;  // Saves a state when leaving the game (or the app goes to the background), and resumes from it.
 	int iSaveStateSlotCount;
 	bool bEnableCheats;
 	bool bReloadCheats;

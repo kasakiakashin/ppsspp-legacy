@@ -197,5 +197,8 @@ private:
 
 bool MustRunBehind();
 bool ShouldRunBehind();
+// With "save state on exit" on, saves the running game to its auto save state. Between frames, on
+// the emulation thread. Returns true if a state was written.
+bool AutoSaveStateIfEnabled();
 // The orientation of the output the game goes to (like a TV), if there's one. Its display layout is the one for that.
 bool GetGameOutputOrientation(ScreenManager *screenManager, DeviceOrientation *orientation);
