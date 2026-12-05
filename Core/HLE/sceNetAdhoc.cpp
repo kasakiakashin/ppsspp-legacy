@@ -64,6 +64,7 @@
 #include "Core/HLE/AdhocTransport.h"
 #include "Core/HLE/sceNet.h"
 #include "Core/HLE/proAdhocServer.h"
+#include "Core/HLE/P2PTunnel.h"
 #include "Core/HLE/KernelWaitHelpers.h"
 #include "Core/HLE/NetAdhocCommon.h"
 
@@ -1603,6 +1604,17 @@ static void SetupAdhocRelayMode() {
 		break;
 	}
 
+	netAdhocUseUdp = g_Config.bAdhocUseUdp;
+	if (P2PTunnel::IsEnabled()) {
+		// The tunnel carries the TCP connections to the host's ad hoc server and relay, so everyone plays
+		// through the relay (which routes by MAC), over TCP.
+		serverHasRelay = true;
+		trackingRelayFailure = false;
+		relayDisabled = false;
+		relayFirstConnect = true;
+		netAdhocUseUdp = false;
+	}
+
 	if (serverHasRelay) {
 		transport = std::make_unique<RelayTransport>();
 	} else {
@@ -1613,7 +1625,6 @@ static void SetupAdhocRelayMode() {
 		transport = std::make_unique<NetSimTransport>(std::move(transport), PPSSPP_ID);
 	}
 
-	netAdhocUseUdp = g_Config.bAdhocUseUdp;
 	netAdhocRelayModeEnetPdpReliable = g_Config.bAdhocRelayModeEnetPdpReliable;
 
 	init_aemu_postoffice(netAdhocUseUdp);
@@ -1898,7 +1909,7 @@ void __NetAdhocInit() {
 	if (relayThread.joinable()) {
 		relayThread.join();
 	}
-	if (g_Config.bEnableWlan && g_Config.bEnableAdhocServer) {
+	if (g_Config.bEnableWlan && P2PTunnel::ShouldRunBuiltInServer()) {
 		adhocServerRunning = true;
 		adhocServerThread = std::thread(proAdhocServerThread, SERVER_PORT);
 
@@ -1965,12 +1976,12 @@ u32 sceNetAdhocInit(MIPSState *mips) {
 		SetupAdhocRelayMode();
 
 		auto n = GetI18NCategory(I18NCat::NETWORKING);
-		if (g_Config.bAdhocUseUdp && g_Config.bEnableAdhocServer && isLocalServer) {
+		if (g_Config.bAdhocUseUdp && g_Config.bEnableAdhocServer && isLocalServer && !P2PTunnel::IsEnabled()) {
 			g_OSD.Show(OSDType::MESSAGE_WARNING, n->T("Built-in adhoc server does not currently support UDP"), 20.0f, "udp built-in server warning");
 		}
 
 		if (g_Config.bEnableWlan) {
-			std::string_view modeStr = serverHasRelay ? n->T("Relay server mode") : n->T("P2P mode");
+			std::string_view modeStr = P2PTunnel::IsEnabled() ? n->T("Direct P2P tunnel") : (serverHasRelay ? n->T("Relay server mode") : n->T("P2P mode"));
 			g_OSD.Show(OSDType::MESSAGE_INFO, ApplySafeSubstitutions("%1: %2", n->T("Ad Hoc multiplayer"), modeStr), 0.0f, "adhoc started");
 		}
 

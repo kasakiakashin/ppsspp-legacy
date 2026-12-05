@@ -49,6 +49,7 @@ extern "C" struct hostent *gethostbyname(const char *name);
 #include "Core/Core.h"
 #include "Core/Config.h"
 #include "Core/HLE/proAdhocServer.h"
+#include "Core/HLE/P2PTunnel.h"
 
 #ifdef _WIN32
 #undef errno
@@ -1679,7 +1680,7 @@ int proAdhocServerThread(int port) // (int argc, char * argv[])
 	// Result
 	int result = 0;
 
-	if (net::HostPortExists(g_Config.sProAdhocServer, SERVER_PORT, 200)) {
+	if (net::HostPortExists(P2PTunnel::EffectiveAdhocServer(), SERVER_PORT, 200)) {
 		INFO_LOG(Log::sceNet, "AdhocServer: Skipped starting because the server is already available");
 		return 0;
 	}

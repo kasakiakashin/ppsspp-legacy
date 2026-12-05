@@ -684,6 +684,12 @@ public:
 	int iAdhocSimJitterMs;  // Up to this much more, at random (order is kept).
 	int iAdhocSimLossPercent;  // Datagrams dropped.
 
+	// Native P2P tunnel (Core/HLE/P2PTunnel.h): ad hoc play over ICE, without a VPN or forwarded ports.
+	bool bEnableP2PTunnel;
+	int iP2PRole;  // P2PTunnel::Role: 0 = host (creates the room), 1 = client (joins).
+	std::string sP2PStunServer;  // host:port
+	std::string sP2PTurnServer;  // Optional relay, user:password@host:port.
+
 	std::string sAdhocServerListUrl;
 	std::vector<std::string> vCustomAdhocServerList;
 	std::vector<std::string> vCustomAdhocServerListWithRelay;

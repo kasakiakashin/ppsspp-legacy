@@ -54,6 +54,7 @@
 #include "Core/HLE/sceKernelInterrupt.h"
 #include "Core/HLE/sceKernelMemory.h"
 #include "Core/HLE/sceNetAdhoc.h"
+#include "Core/HLE/P2PTunnel.h"
 #include "Core/HLE/AdhocTransport.h"
 #include "Core/Instance.h"
 #include "proAdhoc.h"
@@ -1440,9 +1441,11 @@ static void ResolveAdhocServer() {
 	// Resolve and cache AdhocServer DNS
 	addrinfo* resolved = nullptr;
 	std::string err;
-	if (g_Config.bEnableWlan && !net::DNSResolve(g_Config.sProAdhocServer, "", &resolved, err)) {
-		ERROR_LOG(Log::sceNet, "DNS Error Resolving %s\n", g_Config.sProAdhocServer.c_str());
-		g_OSD.Show(OSDType::MESSAGE_ERROR, std::string(n->T("DNS Error Resolving")) + g_Config.sProAdhocServer);
+	// With the P2P tunnel on, the servers are reached through 127.0.0.1.
+	const std::string serverName = P2PTunnel::EffectiveAdhocServer();
+	if (g_Config.bEnableWlan && !net::DNSResolve(serverName, "", &resolved, err)) {
+		ERROR_LOG(Log::sceNet, "DNS Error Resolving %s\n", serverName.c_str());
+		g_OSD.Show(OSDType::MESSAGE_ERROR, std::string(n->T("DNS Error Resolving")) + serverName);
 	}
 	{
 		const std::lock_guard<std::mutex> adhoc_server_ip_guard(g_adhocServerIPMutex);

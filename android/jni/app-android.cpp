@@ -1266,6 +1266,9 @@ bool System_MakeRequest(SystemRequestType type, int requestId, const std::string
 	case SystemRequestType::SET_KEEP_SCREEN_BRIGHT:
 		PushCommand("set_keep_screen_bright", param3 ? "on" : "off");
 		return true;
+	case SystemRequestType::SET_NETWORK_LOW_LATENCY_LOCK:
+		PushCommand("network_low_latency_lock", param3 ? "on" : "off");
+		return true;
 	case SystemRequestType::SHOW_FILE_IN_FOLDER:
 		PushCommand("show_folder", param1);
 		return true;

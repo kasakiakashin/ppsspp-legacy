@@ -880,6 +880,7 @@ SOURCES_CXX += \
 	       $(COREDIR)/HLE/AdhocTransportP2P.cpp \
 	       $(COREDIR)/HLE/AdhocTransportRelay.cpp \
 	       $(COREDIR)/HLE/AdhocTransportNetSim.cpp \
+	       $(COREDIR)/HLE/P2PTunnel.cpp \
 	       $(COREDIR)/HLE/sceNetAdhoc.cpp \
 	       $(COREDIR)/HLE/sceNetAdhocMatching.cpp \
 	       $(COREDIR)/HLE/sceNetApctl.cpp \

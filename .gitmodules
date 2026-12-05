@@ -63,3 +63,9 @@
 [submodule "ext/oboe"]
 	path = ext/oboe
 	url = https://github.com/google/oboe.git
+[submodule "ext/libjuice"]
+	path = ext/libjuice
+	url = https://github.com/paullouisageneau/libjuice.git
+[submodule "ext/kcp"]
+	path = ext/kcp
+	url = https://github.com/skywind3000/kcp.git

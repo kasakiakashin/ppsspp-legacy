@@ -507,6 +507,8 @@ add_library(Core STATIC
 	HLE/AdhocTransportP2P.cpp
 	HLE/AdhocTransportRelay.cpp
 	HLE/AdhocTransportNetSim.cpp
+	HLE/P2PTunnel.h
+	HLE/P2PTunnel.cpp
 	HLE/proAdhoc.h
 	HLE/proAdhoc.cpp
 	HLE/proAdhocServer.h
@@ -745,6 +747,11 @@ target_link_libraries(Core GPU Common chdr kirk cityhash sfmt19937 xbrz xxhash l
 # Winsock
 if(WIN32)
 	target_link_libraries(Core ws2_32)
+endif()
+
+if(PPSSPP_P2P_TUNNEL)
+	target_link_libraries(Core juice kcp)
+	target_compile_definitions(Core PRIVATE PPSSPP_P2P_TUNNEL=1)
 endif()
 
 if(NOT HTTPS_NOT_AVAILABLE)

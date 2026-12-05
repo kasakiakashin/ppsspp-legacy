@@ -107,6 +107,10 @@ enum class SystemRequestType {
 	OPEN_DISPLAY_SETTINGS,
 
 	SET_SOFT_KEYBOARD_FORCED,
+
+	// param3: whether to hold the locks that keep the network fast and awake (Android: a low latency
+	// Wi-Fi lock and a multicast lock), while the P2P tunnel is up.
+	SET_NETWORK_LOW_LATENCY_LOCK,
 };
 
 // Run a closure on the main thread. Used to safely implement UI that runs on another thread.

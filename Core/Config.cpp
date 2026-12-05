@@ -1441,6 +1441,8 @@ static constexpr const char *chatButtonPositionNames[] = { "Bottom Left", "Botto
 
 static constexpr const char *chatScreenPositionNames[] = { "Bottom Left", "Bottom Center", "Bottom Right", "Top Left", "Top Center", "Top Right" };
 
+static constexpr const char *p2pRoleNames[] = { "Host (create room)", "Client (join room)" };
+
 static constexpr ConfigSetting networkSettings[] = {
 	ConfigSetting("EnableWlan", SETTING(g_Config, bEnableWlan), false, CfgFlag::PER_GAME)
 		.Label(I18NCat::NETWORKING, "Enable networking", "Enable networking/wlan (beta)"),
@@ -1457,6 +1459,12 @@ static constexpr ConfigSetting networkSettings[] = {
 		.Label(I18NCat::NETWORKING, "Show player port numbers"),
 	ConfigSetting("PortOffset", SETTING(g_Config, iPortOffset), 10000, CfgFlag::PER_GAME)
 		.Label(I18NCat::NETWORKING, "Port offset").Range(0, 60000, 100),
+	ConfigSetting("EnableP2PTunnel", SETTING(g_Config, bEnableP2PTunnel), false, CfgFlag::DEFAULT)
+		.Label(I18NCat::NETWORKING, "Enable direct P2P tunnel (no VPN)"),
+	ConfigSetting("P2PRole", SETTING(g_Config, iP2PRole), 0, CfgFlag::DEFAULT)
+		.Label(I18NCat::NETWORKING, "P2P session role").Choices(p2pRoleNames),
+	ConfigSetting("P2PStunServer", SETTING(g_Config, sP2PStunServer), "stun.l.google.com:19302", CfgFlag::DEFAULT),
+	ConfigSetting("P2PTurnServer", SETTING(g_Config, sP2PTurnServer), "", CfgFlag::DEFAULT),
 	ConfigSetting("PrimaryDNSServer", SETTING(g_Config, sInfrastructureDNSServer), "67.222.156.250", CfgFlag::PER_GAME),
 	ConfigSetting("AdhocSimDelayMs", SETTING(g_Config, iAdhocSimDelayMs), 0, CfgFlag::DEFAULT),
 	ConfigSetting("AdhocSimJitterMs", SETTING(g_Config, iAdhocSimJitterMs), 0, CfgFlag::DEFAULT),

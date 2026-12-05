@@ -654,6 +654,139 @@
     <ClCompile Include="HLE\AdhocTransportP2P.cpp" />
     <ClCompile Include="HLE\AdhocTransportRelay.cpp" />
     <ClCompile Include="HLE\AdhocTransportNetSim.cpp" />
+    <ClCompile Include="HLE\P2PTunnel.cpp">
+      <PreprocessorDefinitions>PPSSPP_P2P_TUNNEL=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\addr.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\agent.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\base64.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\const_time.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\conn.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\conn_mux.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\conn_poll.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\conn_thread.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\crc32.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\hash.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\hmac.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\ice.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\juice.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\log.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\random.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\server.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\stun.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\tcp.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\timestamp.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\turn.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\libjuice\src\udp.c">
+      <AdditionalIncludeDirectories>..\ext\libjuice\include\juice;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>JUICE_STATIC;JUICE_EXPORTS;NO_SERVER;USE_NETTLE=0;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)libjuice_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\ext\kcp\ikcp.c">
+      <ObjectFileName>$(IntDir)kcp_%(Filename).obj</ObjectFileName>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
     <ClCompile Include="HLE\sceNetAdhoc.cpp" />
     <ClCompile Include="HLE\sceNetAdhocMatching.cpp" />
     <ClCompile Include="HLE\sceNp.cpp" />
@@ -956,6 +1089,7 @@
     <ClInclude Include="HLE\HLETables.h" />
     <ClInclude Include="HLE\KernelWaitHelpers.h" />
     <ClInclude Include="HLE\AdhocTransport.h" />
+    <ClInclude Include="HLE\P2PTunnel.h" />
     <ClInclude Include="HLE\proAdhoc.h" />
     <ClInclude Include="HLE\proAdhocServer.h" />
     <ClInclude Include="HLE\ReplaceTables.h" />

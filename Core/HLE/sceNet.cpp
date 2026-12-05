@@ -51,6 +51,7 @@
 #include "Core/HLE/sceKernelThread.h"
 #include "Core/HLE/sceUtility.h"
 #include "Core/HLE/sceNetAdhoc.h"
+#include "Core/HLE/P2PTunnel.h"
 #include "Core/HLE/sceNetAdhocMatching.h"
 #include "Core/HLE/sceNet.h"
 #include "Core/HLE/sceNetApctl.h"
@@ -556,7 +557,7 @@ void InitLocalhostIP() {
 	g_localhostIP.in.sin_addr.s_addr = htonl(localIP);
 	g_localhostIP.in.sin_port = 0;
 
-	std::string serverStr(StripSpaces(g_Config.sProAdhocServer));
+	std::string serverStr(StripSpaces(P2PTunnel::EffectiveAdhocServer()));
 	isLocalServer = (!strcasecmp(serverStr.c_str(), "localhost") || serverStr.find("127.") == 0);
 }
 
@@ -641,7 +642,7 @@ void __NetInit() {
 	g_infraDNSConfig = InfraDNSConfig();
 
 	// Windows: Assuming WSAStartup already called beforehand
-	portOffset = g_Config.iPortOffset;
+	portOffset = P2PTunnel::EffectivePortOffset();
 	isOriPort = g_Config.bEnableUPnP && g_Config.bUPnPUseOriginalPort;
 	minSocketTimeoutUS = g_Config.iMinTimeout * 1000UL;
 

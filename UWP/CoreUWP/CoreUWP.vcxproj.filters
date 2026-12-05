@@ -144,6 +144,7 @@
     <ClCompile Include="..\..\Core\HLE\AdhocTransportP2P.cpp" />
     <ClCompile Include="..\..\Core\HLE\AdhocTransportRelay.cpp" />
     <ClCompile Include="..\..\Core\HLE\AdhocTransportNetSim.cpp" />
+    <ClCompile Include="..\..\Core\HLE\P2PTunnel.cpp" />
     <ClCompile Include="..\..\Core\HLE\sceNetAdhoc.cpp" />
     <ClCompile Include="..\..\Core\HLE\sceNetAdhocMatching.cpp" />
     <ClCompile Include="..\..\Core\HLE\sceNp.cpp" />
@@ -519,6 +520,7 @@
     <ClInclude Include="..\..\Core\HLE\sceSysreg.h" />
     <ClInclude Include="..\..\Core\HLE\PopsBoot.h" />
     <ClInclude Include="..\..\Core\HLE\AdhocTransport.h" />
+    <ClInclude Include="..\..\Core\HLE\P2PTunnel.h" />
     <ClInclude Include="..\..\Core\HLE\proAdhoc.h" />
     <ClInclude Include="..\..\Core\HLE\proAdhocServer.h" />
     <ClInclude Include="..\..\Core\HLE\ReplaceTables.h" />

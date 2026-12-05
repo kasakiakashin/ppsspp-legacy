@@ -51,6 +51,7 @@ const char *RequestTypeAsString(SystemRequestType type) {
 	case SystemRequestType::IAP_RESTORE_PURCHASES: return "IAP_RESTORE_PURCHASES";
 	case SystemRequestType::IAP_MAKE_PURCHASE: return "IAP_MAKE_PURCHASE";
 	case SystemRequestType::SET_SOFT_KEYBOARD_FORCED: return "SET_SOFT_KEYBOARD_FORCED";
+	case SystemRequestType::SET_NETWORK_LOW_LATENCY_LOCK: return "SET_NETWORK_LOW_LATENCY_LOCK";
 	default: return "N/A";
 	}
 }

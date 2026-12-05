@@ -220,6 +220,11 @@ inline void System_SetKeepScreenBright(bool keepScreenBright) {
 	g_requestManager.MakeSystemRequest(SystemRequestType::SET_KEEP_SCREEN_BRIGHT, NO_REQUESTER_TOKEN, nullptr, nullptr, "", "", (int64_t)keepScreenBright);
 }
 
+// Only Android does anything with it.
+inline void System_SetNetworkLowLatencyLock(bool hold) {
+	g_requestManager.MakeSystemRequest(SystemRequestType::SET_NETWORK_LOW_LATENCY_LOCK, NO_REQUESTER_TOKEN, nullptr, nullptr, "", "", (int64_t)hold);
+}
+
 inline void System_SetWindowTitle(std::string_view param) {
 	g_requestManager.MakeSystemRequest(SystemRequestType::SET_WINDOW_TITLE, NO_REQUESTER_TOKEN, nullptr, nullptr, param, "", 0);
 }

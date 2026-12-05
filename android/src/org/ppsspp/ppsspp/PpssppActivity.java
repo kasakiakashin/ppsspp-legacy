@@ -1171,6 +1171,8 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 				NativeApp.audioShutdown();
 				Log.i(TAG, "in onDestroy, shutting down. Calling NativeApp.shutdown().");
 				NativeApp.shutdown();
+				// The tunnel has stopped with the native side, but its last command may not have been run.
+				NetworkLockHelper.setHeld(this, false);
 				unregisterCallbacks();
 				initialized = false;
 			} else if (!isChangingConfigurations()) {
@@ -2188,6 +2190,9 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 				// Only keep the screen bright ingame.
 				window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 			}
+			return true;
+		} else if (command.equals("network_low_latency_lock")) {
+			NetworkLockHelper.setHeld(this, params.equals("on"));
 			return true;
 		} else if (command.equals("testException")) {
 			try {
