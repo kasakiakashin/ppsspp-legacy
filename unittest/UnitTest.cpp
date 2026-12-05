@@ -97,6 +97,7 @@
 #include "Common/StringUtils.h"
 #include "Core/Config.h"
 #include "Core/ConfigSettings.h"
+#include "Core/HLE/P2PTunnel.h"
 #include "Core/HW/StereoResampler.h"
 #include "Common/Data/Convert/ColorConv.h"
 #include "Common/File/VFS/VFS.h"
@@ -5155,6 +5156,74 @@ static bool TestQueueBuf() {
 	return true;
 }
 
+static bool TestP2PTunnelCode() {
+	// What libjuice's juice_get_local_description gives, shortened.
+	const std::string sdp =
+		"a=ice-ufrag:Wq3k\r\n"
+		"a=ice-pwd:k2Jd8sLq0pVnR3tYb6cXzA\r\n"
+		"a=candidate:1 1 UDP 2122317823 192.168.0.10 51234 typ host\r\n"
+		"a=candidate:2 1 UDP 1686109951 203.0.113.7 51234 typ srflx raddr 0.0.0.0 rport 0\r\n"
+		"a=end-of-candidates\r\n"
+		"a=ice-options:ice2\r\n";
+
+	char kind = 0;
+	uint32_t nonce = 0;
+	int slot = 0;
+	std::string out;
+
+	// Offer and answer come back as they went in.
+	std::string offer = P2PTunnel::MakeCode('O', 0xDEADBEEF, 1, sdp);
+	EXPECT_TRUE(startsWith(offer, "PPSSPP-P2P1:"));
+	EXPECT_TRUE(P2PTunnel::ParseCode(offer, &kind, &nonce, &slot, &out));
+	EXPECT_EQ_INT(kind, 'O');
+	EXPECT_EQ_INT(nonce, 0xDEADBEEF);
+	EXPECT_EQ_INT(slot, 1);
+	EXPECT_EQ_STR(out, sdp);
+
+	std::string answer = P2PTunnel::MakeCode('A', 7, 8, sdp);
+	EXPECT_TRUE(P2PTunnel::ParseCode(answer, &kind, &nonce, &slot, &out));
+	EXPECT_EQ_INT(kind, 'A');
+	EXPECT_EQ_INT(nonce, 7);
+	EXPECT_EQ_INT(slot, 8);
+
+	// Chat apps wrap long text and people paste it with a message around it.
+	std::string wrapped = "here's my code:\r\n";
+	for (size_t i = 0; i < offer.size(); i += 40) {
+		wrapped += offer.substr(i, 40) + "\n ";
+	}
+	EXPECT_TRUE(P2PTunnel::ParseCode(wrapped, &kind, &nonce, &slot, &out));
+	EXPECT_EQ_STR(out, sdp);
+
+	// Not codes.
+	EXPECT_FALSE(P2PTunnel::ParseCode("", &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode("PPSSPP-P2P1:", &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode("PPSSPP-P2P1:!!!!not base64", &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode(sdp, &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode(offer.substr(0, offer.size() / 2), &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode(P2PTunnel::MakeCode('X', 1, 1, sdp), &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode(P2PTunnel::MakeCode('O', 1, 0, sdp), &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode(P2PTunnel::MakeCode('O', 1, 9, sdp), &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode(P2PTunnel::MakeCode('O', 1, 1, "a=ice-pwd:x\r\n"), &kind, &nonce, &slot, &out));
+	EXPECT_FALSE(P2PTunnel::ParseCode("PPSSPP-P2P1:" + std::string(20000, 'A'), &kind, &nonce, &slot, &out));
+
+	// A damaged code mustn't crash it, whatever it decides.
+	uint32_t seed = 12345;
+	for (int i = 0; i < 2000; i++) {
+		std::string damaged = offer;
+		int flips = 1 + i % 4;
+		for (int j = 0; j < flips; j++) {
+			seed = seed * 1664525 + 1013904223;
+			size_t pos = 12 + (seed >> 8) % (damaged.size() - 12);
+			damaged[pos] = (char)(seed >> 24);
+		}
+		if (i % 3 == 0) {
+			damaged.resize(12 + (seed >> 4) % (damaged.size() - 12));
+		}
+		P2PTunnel::ParseCode(damaged, &kind, &nonce, &slot, &out);
+	}
+	return true;
+}
+
 static bool TestRequestManager() {
 	RequestManager rm;
 	std::vector<std::string> results;
@@ -5414,6 +5483,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(SaveStatePeek),
 	TEST_ITEM(StereoResamplerExcessDrop),
 	TEST_ITEM(IconCacheLoad),
+	TEST_ITEM(P2PTunnelCode),
 };
 
 int main(int argc, const char *argv[]) {

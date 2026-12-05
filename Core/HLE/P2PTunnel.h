@@ -106,4 +106,10 @@ void Shutdown();
 
 Status GetStatus();
 
+// The connection code format, public for the unit tests. kind is 'O' (the host's offer) or 'A' (a
+// client's answer), slot the client's (1 and up). ParseCode returns false for anything that isn't a
+// valid code, and takes one pasted with extra text or line breaks around or inside it.
+std::string MakeCode(char kind, uint32_t nonce, int slot, const std::string &sdp);
+bool ParseCode(const std::string &input, char *kind, uint32_t *nonce, int *slot, std::string *sdp);
+
 }  // namespace P2PTunnel

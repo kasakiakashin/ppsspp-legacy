@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <deque>
 #include <map>
@@ -95,6 +96,47 @@ int EffectivePortOffset() {
 	return g_Config.iPortOffset;
 }
 
+static const char *kCodePrefix = "PPSSPP-P2P1:";
+static const int kMaxClients = 8;
+static const size_t kMaxCodeLength = 16384;
+
+std::string MakeCode(char kind, uint32_t nonce, int slot, const std::string &sdp) {
+	std::string plain = StringFromFormat("%c\n%08x\n%d\n", kind, nonce, slot) + sdp;
+	std::string compressed;
+	if (!compress_string(plain, &compressed, 9))
+		compressed = plain;
+	return kCodePrefix + Base64Encode((const uint8_t *)compressed.data(), compressed.size());
+}
+
+bool ParseCode(const std::string &input, char *kind, uint32_t *nonce, int *slot, std::string *sdp) {
+	std::string code;
+	for (char c : input) {
+		if (!isspace((unsigned char)c))
+			code.push_back(c);
+	}
+	size_t start = code.find(kCodePrefix);
+	if (start == std::string::npos || code.size() > kMaxCodeLength)
+		return false;
+	code = code.substr(start + strlen(kCodePrefix));
+	std::vector<uint8_t> bytes = Base64Decode(code.data(), code.size());
+	if (bytes.empty())
+		return false;
+	std::string plain;
+	if (!decompress_string(std::string((const char *)bytes.data(), bytes.size()), &plain, 64 * 1024))
+		return false;
+	// kind \n nonce \n slot \n sdp
+	size_t a = plain.find('\n');
+	size_t b = a == std::string::npos ? a : plain.find('\n', a + 1);
+	size_t c = b == std::string::npos ? b : plain.find('\n', b + 1);
+	if (c == std::string::npos || a != 1)
+		return false;
+	*kind = plain[0];
+	*nonce = (uint32_t)strtoul(plain.substr(a + 1, b - a - 1).c_str(), nullptr, 16);
+	*slot = atoi(plain.substr(b + 1, c - b - 1).c_str());
+	*sdp = plain.substr(c + 1);
+	return (*kind == 'O' || *kind == 'A') && sdp->find("a=ice-ufrag:") != std::string::npos && *slot >= 1 && *slot <= kMaxClients;
+}
+
 #if PPSSPP_P2P_TUNNEL
 
 // The ports of the host's built-in servers: SERVER_PORT (proAdhoc.h) and AEMU_POSTOFFICE_PORT
@@ -109,9 +151,6 @@ static std::string VirtualIPForSlot(int slot) {
 	return StringFromFormat("10.254.0.%d", slot + 1);
 }
 
-static const char *kCodePrefix = "PPSSPP-P2P1:";
-static const int kMaxClients = 8;
-static const size_t kMaxCodeLength = 16384;
 // Each UDP datagram is one of these, then its payload.
 static const char kPacketKcp = 'K';
 static const char kPacketPing = 'P';
@@ -195,6 +234,8 @@ struct Command {
 };
 
 static std::mutex g_mutex;
+// With no peers, the tunnel thread sleeps on this until a command comes (or it's stopped).
+static std::condition_variable g_idleCond;
 static std::thread g_thread;
 static std::atomic<bool> g_running{ false };
 static std::deque<Command> g_commands;
@@ -445,6 +486,16 @@ static void DestroyPeer(Peer *peer) {
 	}
 }
 
+// The tunnel thread waits with select(). Outside Windows, an fd_set only holds descriptors below
+// FD_SETSIZE, and a larger one would write past it. Windows limits the count instead (see addFd).
+static bool SelectableFd(SOCKET fd) {
+#if PPSSPP_PLATFORM(WINDOWS)
+	return fd != INVALID_SOCKET;
+#else
+	return fd != INVALID_SOCKET && fd < FD_SETSIZE;
+#endif
+}
+
 static void SetNonBlocking(SOCKET fd) {
 #if PPSSPP_PLATFORM(WINDOWS)
 	u_long on = 1;
@@ -471,7 +522,9 @@ static void OpenLocalStream(Peer *peer, uint32_t id, int portIndex) {
 		return;
 	}
 	SOCKET fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-	if (fd == INVALID_SOCKET) {
+	if (!SelectableFd(fd)) {
+		if (fd != INVALID_SOCKET)
+			closesocket(fd);
 		SendMessage(peer, MSG_CLOSE, id, nullptr, 0);
 		return;
 	}
@@ -541,43 +594,6 @@ static void HandleMessage(Peer *peer, const char *data, int len) {
 	}
 }
 
-static std::string MakeCode(char kind, uint32_t nonce, int slot, const std::string &sdp) {
-	std::string plain = StringFromFormat("%c\n%08x\n%d\n", kind, nonce, slot) + sdp;
-	std::string compressed;
-	if (!compress_string(plain, &compressed, 9))
-		compressed = plain;
-	return kCodePrefix + Base64Encode((const uint8_t *)compressed.data(), compressed.size());
-}
-
-static bool ParseCode(const std::string &input, char *kind, uint32_t *nonce, int *slot, std::string *sdp) {
-	std::string code;
-	for (char c : input) {
-		if (!isspace((unsigned char)c))
-			code.push_back(c);
-	}
-	size_t start = code.find(kCodePrefix);
-	if (start == std::string::npos || code.size() > kMaxCodeLength)
-		return false;
-	code = code.substr(start + strlen(kCodePrefix));
-	std::vector<uint8_t> bytes = Base64Decode(code.data(), code.size());
-	if (bytes.empty())
-		return false;
-	std::string plain;
-	if (!decompress_string(std::string((const char *)bytes.data(), bytes.size()), &plain, 64 * 1024))
-		return false;
-	// kind \n nonce \n slot \n sdp
-	size_t a = plain.find('\n');
-	size_t b = a == std::string::npos ? a : plain.find('\n', a + 1);
-	size_t c = b == std::string::npos ? b : plain.find('\n', b + 1);
-	if (c == std::string::npos || a != 1)
-		return false;
-	*kind = plain[0];
-	*nonce = (uint32_t)strtoul(plain.substr(a + 1, b - a - 1).c_str(), nullptr, 16);
-	*slot = atoi(plain.substr(b + 1, c - b - 1).c_str());
-	*sdp = plain.substr(c + 1);
-	return (*kind == 'O' || *kind == 'A') && sdp->find("a=ice-ufrag:") != std::string::npos && *slot >= 1 && *slot <= kMaxClients;
-}
-
 static std::string SdpAttribute(const std::string &sdp, const char *name) {
 	size_t pos = sdp.find(name);
 	if (pos == std::string::npos)
@@ -615,12 +631,17 @@ static void SetNetworkLocks(bool on) {
 	}
 }
 
+static void CloseListeners();
+
 static bool OpenListeners(std::string *error) {
 	for (int i = 0; i < kNumForwardedPorts; i++) {
 		if (g_listeners[i] != INVALID_SOCKET)
 			continue;
 		SOCKET fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-		if (fd == INVALID_SOCKET) {
+		if (!SelectableFd(fd)) {
+			if (fd != INVALID_SOCKET)
+				closesocket(fd);
+			CloseListeners();
 			*error = "Could not create a socket";
 			return false;
 		}
@@ -632,6 +653,8 @@ static bool OpenListeners(std::string *error) {
 		addr.sin_port = htons(kForwardedPorts[i]);
 		if (bind(fd, (sockaddr *)&addr, sizeof(addr)) == SOCKET_ERROR || listen(fd, 8) == SOCKET_ERROR) {
 			closesocket(fd);
+			// Don't leave the first one taken.
+			CloseListeners();
 			*error = StringFromFormat("Port %d is in use (is the built-in ad hoc server on?)", kForwardedPorts[i]);
 			return false;
 		}
@@ -941,7 +964,7 @@ static void TunnelThread() {
 		addr.sin_family = AF_INET;
 		addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 		socklen_t len = sizeof(addr);
-		if (fd != INVALID_SOCKET && bind(fd, (sockaddr *)&addr, sizeof(addr)) == 0 && getsockname(fd, (sockaddr *)&addr, &len) == 0) {
+		if (SelectableFd(fd) && bind(fd,(sockaddr *)&addr, sizeof(addr)) == 0 && getsockname(fd, (sockaddr *)&addr, &len) == 0) {
 			SetNonBlocking(fd);
 			g_wakeAddr = addr;
 			g_wakeSocket = fd;
@@ -953,6 +976,16 @@ static void TunnelThread() {
 	}
 
 	while (g_running) {
+		{
+			// Nothing to do between sessions (after a disconnect, or before the first code).
+			std::unique_lock<std::mutex> lock(g_mutex);
+			g_idleCond.wait(lock, [] {
+				return !g_running || !g_commands.empty() || !g_peers.empty();
+			});
+		}
+		if (!g_running)
+			break;
+
 		// Windows reports a failed connect in the except set, not the write set.
 		fd_set readSet, writeSet, exceptSet;
 		FD_ZERO(&readSet);
@@ -999,7 +1032,7 @@ static void TunnelThread() {
 					if (s.connecting || !s.outBuf.empty())
 						addFd(s.fd, &writeSet);
 					if (s.connecting)
-						FD_SET(s.fd, &exceptSet);
+						addFd(s.fd, &exceptSet);
 					if (!s.connecting && canRead && !s.remoteClosed)
 						addFd(s.fd, &readSet);
 				}
@@ -1043,6 +1076,11 @@ static void TunnelThread() {
 			SOCKET fd = accept(lfd, (sockaddr *)&from, &fromLen);
 			if (fd == INVALID_SOCKET)
 				continue;
+			if (!SelectableFd(fd)) {
+				WARN_LOG(Log::sceNet, "P2PTunnel: socket number %d too high for select", (int)fd);
+				closesocket(fd);
+				continue;
+			}
 			Peer *host = g_peers.empty() ? nullptr : g_peers[0].get();
 			if (!host || !host->kcp || !host->Up()) {
 				// Not connected yet. The game tries again.
@@ -1139,6 +1177,7 @@ void GenerateLocalCode() {
 	EnsureThread();
 	Command cmd{ CommandType::MakeOffer };
 	g_commands.push_back(cmd);
+	g_idleCond.notify_one();
 }
 
 bool SubmitRemoteCode(const std::string &code, std::string *error) {
@@ -1159,6 +1198,7 @@ bool SubmitRemoteCode(const std::string &code, std::string *error) {
 	std::lock_guard<std::mutex> guard(g_mutex);
 	EnsureThread();
 	g_commands.push_back(std::move(cmd));
+	g_idleCond.notify_one();
 	return true;
 }
 
@@ -1180,6 +1220,7 @@ void Disconnect() {
 	if (g_running) {
 		Command cmd{ CommandType::Disconnect };
 		g_commands.push_back(cmd);
+		g_idleCond.notify_one();
 	} else {
 		g_lastCode.clear();
 		g_globalError.clear();
@@ -1187,7 +1228,12 @@ void Disconnect() {
 }
 
 void Shutdown() {
-	g_running = false;
+	{
+		// Under the lock, so the thread can't miss it between checking and starting to wait.
+		std::lock_guard<std::mutex> guard(g_mutex);
+		g_running = false;
+	}
+	g_idleCond.notify_all();
 	if (g_thread.joinable())
 		g_thread.join();
 	std::lock_guard<std::mutex> guard(g_mutex);
