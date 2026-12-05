@@ -113,6 +113,10 @@ inline bool isDisconnected(int errcode) { return (errcode == EPIPE || errcode ==
 #define SD_RECEIVE SHUT_RD //0x00
 #endif
 
+#ifndef SD_SEND
+#define SD_SEND SHUT_WR //0x01
+#endif
+
 #ifndef SD_BOTH
 #define SD_BOTH SHUT_RDWR //0x02
 #endif

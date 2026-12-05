@@ -159,7 +159,8 @@ static const char kPacketPong = 'Q';
 enum : uint8_t {
 	MSG_OPEN = 1,   // payload: index into kForwardedPorts
 	MSG_DATA = 2,
-	MSG_CLOSE = 3,
+	MSG_CLOSE = 3,  // The sender is done sending on this stream (a FIN).
+	MSG_RESET = 4,  // The stream failed or was refused: drop it at once.
 };
 static const int kKcpMtu = 1180;
 static const size_t kTcpReadChunk = 8192;
@@ -180,7 +181,11 @@ static uint32_t NowMs() {
 struct Stream {
 	SOCKET fd = INVALID_SOCKET;
 	bool connecting = false;     // Host: the connect to the local server is still going.
-	bool remoteClosed = false;   // The other side closed it: close once outBuf is written.
+	// TCP's half-close carried over: each side's FIN is a MSG_CLOSE, and the stream ends once both
+	// directions are done (a protocol may stop sending and still wait for the reply).
+	bool remoteClosed = false;   // The other side is done sending: shut down ours once outBuf is written.
+	bool shutdownSent = false;
+	bool localEof = false;       // Our socket is done sending, and the other side's been told.
 	std::string outBuf;          // From the tunnel, still to write to the socket.
 };
 
@@ -518,14 +523,14 @@ static void SetNoDelay(SOCKET fd) {
 static void OpenLocalStream(Peer *peer, uint32_t id, int portIndex) {
 	if (portIndex < 0 || portIndex >= kNumForwardedPorts || peer->streams.count(id)) {
 		// Only the two server ports, nothing else on this machine.
-		SendMessage(peer, MSG_CLOSE, id, nullptr, 0);
+		SendMessage(peer, MSG_RESET, id, nullptr, 0);
 		return;
 	}
 	SOCKET fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (!SelectableFd(fd)) {
 		if (fd != INVALID_SOCKET)
 			closesocket(fd);
-		SendMessage(peer, MSG_CLOSE, id, nullptr, 0);
+		SendMessage(peer, MSG_RESET, id, nullptr, 0);
 		return;
 	}
 	SetNonBlocking(fd);
@@ -552,7 +557,7 @@ static void OpenLocalStream(Peer *peer, uint32_t id, int portIndex) {
 		if (!connectInProgress(err)) {
 			WARN_LOG(Log::sceNet, "P2PTunnel: connecting to local port %d failed (%d)", kForwardedPorts[portIndex], err);
 			closesocket(fd);
-			SendMessage(peer, MSG_CLOSE, id, nullptr, 0);
+			SendMessage(peer, MSG_RESET, id, nullptr, 0);
 			return;
 		}
 		stream.connecting = true;
@@ -588,6 +593,15 @@ static void HandleMessage(Peer *peer, const char *data, int len) {
 		auto it = peer->streams.find(id);
 		if (it != peer->streams.end()) {
 			it->second.remoteClosed = true;
+		}
+		break;
+	}
+	case MSG_RESET:
+	{
+		auto it = peer->streams.find(id);
+		if (it != peer->streams.end()) {
+			CloseStream(it->second);
+			peer->streams.erase(it);
 		}
 		break;
 	}
@@ -925,7 +939,7 @@ static void PumpPeer(Peer *peer, uint32_t nowMs) {
 	}
 }
 
-// Reads what's waiting on a stream's socket into the tunnel. False if the socket's done.
+// Reads what's waiting on a stream's socket into the tunnel. False if the socket's broken.
 static bool ReadStream(Peer *peer, uint32_t id, Stream &stream) {
 	char buf[kTcpReadChunk];
 	int n = (int)recv(stream.fd, buf, sizeof(buf), 0);
@@ -933,9 +947,13 @@ static bool ReadStream(Peer *peer, uint32_t id, Stream &stream) {
 		SendMessage(peer, MSG_DATA, id, buf, n);
 		return true;
 	}
-	if (n < 0 && connectInProgress(socket_errno))
+	if (n == 0) {
+		// Done sending, though it may still be reading: pass the FIN on.
+		stream.localEof = true;
+		SendMessage(peer, MSG_CLOSE, id, nullptr, 0);
 		return true;
-	return false;
+	}
+	return connectInProgress(socket_errno);
 }
 
 // Writes what it can of the stream's buffer. False if the socket's broken.
@@ -1018,7 +1036,11 @@ static void TunnelThread() {
 				// Finish the streams that are done.
 				for (auto it = peer->streams.begin(); it != peer->streams.end();) {
 					Stream &s = it->second;
-					if (s.remoteClosed && s.outBuf.empty()) {
+					if (s.remoteClosed && s.outBuf.empty() && !s.shutdownSent && !s.connecting) {
+						shutdown(s.fd, SD_SEND);
+						s.shutdownSent = true;
+					}
+					if (s.remoteClosed && s.localEof && s.outBuf.empty()) {
 						CloseStream(s);
 						it = peer->streams.erase(it);
 					} else {
@@ -1033,7 +1055,7 @@ static void TunnelThread() {
 						addFd(s.fd, &writeSet);
 					if (s.connecting)
 						addFd(s.fd, &exceptSet);
-					if (!s.connecting && canRead && !s.remoteClosed)
+					if (!s.connecting && canRead && !s.localEof)
 						addFd(s.fd, &readSet);
 				}
 			}
@@ -1123,8 +1145,7 @@ static void TunnelThread() {
 						ok = WriteStream(s);
 				}
 				if (!ok) {
-					if (!s.remoteClosed)
-						SendMessage(peer.get(), MSG_CLOSE, id, nullptr, 0);
+					SendMessage(peer.get(), MSG_RESET, id, nullptr, 0);
 					CloseStream(s);
 					it = peer->streams.erase(it);
 				} else {
