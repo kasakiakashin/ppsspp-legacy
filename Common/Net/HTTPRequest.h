@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include <utility>
+#include <vector>
 #include <functional>
 #include <memory>
 
@@ -47,6 +49,11 @@ public:
 
 	void SetUserAgent(std::string_view userAgent) {
 		userAgent_ = userAgent;
+	}
+
+	// An extra request header, like Authorization. Only the HTTPS backend sends these.
+	void AddHeader(std::string_view name, std::string_view value) {
+		extraHeaders_.emplace_back(std::string(name), std::string(value));
 	}
 
 	// NOTE: Completion callbacks (which these are) are deferred until RunCallback is called. This is so that
@@ -110,6 +117,7 @@ protected:
 	int resultCode_ = 0;
 	bool hasRunCallback_ = false;
 	std::vector<std::string> responseHeaders_;
+	std::vector<std::pair<std::string, std::string>> extraHeaders_;
 
 	net::RequestProgress progress_;
 	RequestFlags flags_;
@@ -162,6 +170,11 @@ private:
 	std::string userAgent_;
 	Path cacheDir_;
 };
+
+// Makes a request without a RequestManager, for a worker thread that waits on it itself: call
+// Start(), then poll Done() (or Cancel()). No callback, no cache. Can return null (HTTPS asked for
+// but not available).
+std::shared_ptr<Request> CreateStandaloneRequest(RequestMethod method, std::string_view url, std::string_view postData, std::string_view postMime, std::string_view name);
 
 inline const char *RequestMethodToString(RequestMethod method) {
 	switch (method) {

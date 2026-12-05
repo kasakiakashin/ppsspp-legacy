@@ -99,6 +99,10 @@ void HTTPSRequest::Start() {
 	if (!postMime_.empty()) {
 		options.push_back(naettHeader("Content-Type", postMime_.c_str()));
 	}
+	// naett copies these when the request is made, below.
+	for (const auto &header : extraHeaders_) {
+		options.push_back(naettHeader(header.first.c_str(), header.second.c_str()));
+	}
 	if (method_ == RequestMethod::POST) {
 		if (!postData_.empty()) {
 			// Note: Naett does not take ownership over the body.

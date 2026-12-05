@@ -140,9 +140,10 @@ bool ParseCode(const std::string &input, char *kind, uint32_t *nonce, int *slot,
 #if PPSSPP_P2P_TUNNEL
 
 // The ports of the host's built-in servers: SERVER_PORT (proAdhoc.h) and AEMU_POSTOFFICE_PORT
-// (AdhocTransport.h). Neither is moved by the port offset.
-static const uint16_t kForwardedPorts[] = { 27312, 27313 };
-static const int kNumForwardedPorts = 2;
+// (AdhocTransport.h), and the save sync (kSyncPort in SaveSync.cpp), which only listens while the
+// host is waiting for one. None is moved by the port offset.
+static const uint16_t kForwardedPorts[] = { 27312, 27313, 27314 };
+static const int kNumForwardedPorts = 3;
 
 static const char *const kDefaultStunServers[] = { "stun.l.google.com:19302", "stun.cloudflare.com:3478" };
 
@@ -252,7 +253,7 @@ static std::string g_globalError;
 static std::string g_stunConfig;
 static std::string g_turnConfig;
 static Role g_activeRole = Role::Host;
-static SOCKET g_listeners[kNumForwardedPorts] = { INVALID_SOCKET, INVALID_SOCKET };
+static SOCKET g_listeners[kNumForwardedPorts] = { INVALID_SOCKET, INVALID_SOCKET, INVALID_SOCKET };
 static bool g_networkLocksHeld = false;
 static std::mt19937 g_random{ std::random_device{}() };
 

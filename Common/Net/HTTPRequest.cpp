@@ -71,6 +71,10 @@ static std::shared_ptr<Request> CreateRequest(RequestMethod method, std::string_
 	}
 }
 
+std::shared_ptr<Request> CreateStandaloneRequest(RequestMethod method, std::string_view url, std::string_view postData, std::string_view postMime, std::string_view name) {
+	return CreateRequest(method, url, postData, postMime, Path(), RequestFlags::KeepInMemory, nullptr, name);
+}
+
 // Compatible with StartDownload
 // Synchronous (no completionCallback).
 bool RequestManager::ReadFileFromCache(std::string_view url, std::string *data) {

@@ -98,6 +98,7 @@
 #include "Core/Config.h"
 #include "Core/ConfigSettings.h"
 #include "Core/HLE/P2PTunnel.h"
+#include "Core/SaveSync.h"
 #include "Core/HW/StereoResampler.h"
 #include "Common/Data/Convert/ColorConv.h"
 #include "Common/File/VFS/VFS.h"
@@ -5156,6 +5157,63 @@ static bool TestQueueBuf() {
 	return true;
 }
 
+static bool TestSaveSync() {
+	using namespace SaveSync;
+	UnitInfo none;
+	UnitInfo a{ "SAVEDATA/ULUS10391DATA00", 1000, 0x1111 };
+	UnitInfo aNewer{ "SAVEDATA/ULUS10391DATA00", 2000, 0x2222 };
+	UnitInfo aSameTime{ "SAVEDATA/ULUS10391DATA00", 1000, 0x3333 };
+
+	// One side only.
+	EXPECT_EQ_INT((int)Decide(a, none), (int)Direction::Send);
+	EXPECT_EQ_INT((int)Decide(none, a), (int)Direction::Receive);
+	EXPECT_EQ_INT((int)Decide(none, none), (int)Direction::None);
+	// Same contents: nothing to do, whatever the times say.
+	UnitInfo aLater = a;
+	aLater.mtime = 5000;
+	EXPECT_EQ_INT((int)Decide(a, aLater), (int)Direction::None);
+	// Newer wins, and both sides agree on it.
+	EXPECT_EQ_INT((int)Decide(a, aNewer), (int)Direction::Receive);
+	EXPECT_EQ_INT((int)Decide(aNewer, a), (int)Direction::Send);
+	// Same second, different contents: one copy, the same on both sides.
+	Direction one = Decide(a, aSameTime);
+	Direction other = Decide(aSameTime, a);
+	EXPECT_TRUE(one != Direction::None && other != Direction::None && one != other);
+
+	// Manifests round trip, and refuse ids that would write outside the save folders.
+	std::vector<UnitInfo> units = { a, { "PPSSPP_STATE/ULUS10391_1.00_0.ppst", 42, 0xFFFFFFFFFFFFFFFFULL } };
+	std::vector<UnitInfo> decoded;
+	EXPECT_TRUE(DecodeManifest(EncodeManifest(units), &decoded));
+	EXPECT_EQ_INT((int)decoded.size(), 2);
+	EXPECT_EQ_STR(decoded[1].id, units[1].id);
+	EXPECT_EQ_INT((int)decoded[1].mtime, 42);
+	EXPECT_TRUE(decoded[1].hash == 0xFFFFFFFFFFFFFFFFULL);
+	EXPECT_FALSE(DecodeManifest("SAVEDATA/../SYSTEM\t1\t2\n", &decoded));
+	EXPECT_FALSE(DecodeManifest("SAVEDATA/A/B\t1\t2\n", &decoded));
+	EXPECT_FALSE(DecodeManifest("SYSTEM/ppsspp.ini\t1\t2\n", &decoded));
+	EXPECT_FALSE(DecodeManifest("PPSSPP_STATE/notastate.ini\t1\t2\n", &decoded));
+	EXPECT_TRUE(DecodeManifest("", &decoded) && decoded.empty());
+
+	// Packs round trip, in name order, and damaged ones are refused.
+	std::vector<UnitFile> files = { { "PARAM.SFO", std::string("\0\1\2sfo", 6) }, { "DATA.BIN", std::string(100000, 'x') }, { "ICON0.PNG", "" } };
+	std::string blob = PackFiles(files);
+	std::vector<UnitFile> unpacked;
+	EXPECT_TRUE(UnpackFiles(blob, &unpacked));
+	EXPECT_EQ_INT((int)unpacked.size(), 3);
+	EXPECT_EQ_STR(unpacked[0].name, std::string("DATA.BIN"));
+	EXPECT_TRUE(unpacked[0].data == files[1].data);
+	EXPECT_TRUE(unpacked[2].data == files[0].data);
+	EXPECT_TRUE(unpacked[1].data.empty());
+	// The same files in another order make the same blob, so the same hash on every device.
+	std::vector<UnitFile> reordered = { files[2], files[0], files[1] };
+	EXPECT_TRUE(PackFiles(reordered) == blob);
+	EXPECT_FALSE(UnpackFiles(blob.substr(0, blob.size() / 2), &unpacked));
+	EXPECT_FALSE(UnpackFiles("not a pack", &unpacked));
+	std::vector<UnitFile> evil = { { "../../SYSTEM/ppsspp.ini", "x" } };
+	EXPECT_FALSE(UnpackFiles(PackFiles(evil), &unpacked));
+	return true;
+}
+
 static bool TestP2PTunnelCode() {
 	// What libjuice's juice_get_local_description gives, shortened.
 	const std::string sdp =
@@ -5484,6 +5542,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(StereoResamplerExcessDrop),
 	TEST_ITEM(IconCacheLoad),
 	TEST_ITEM(P2PTunnelCode),
+	TEST_ITEM(SaveSync),
 };
 
 int main(int argc, const char *argv[]) {

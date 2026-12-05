@@ -121,6 +121,7 @@
 #include "Core/HLE/__sceAudio.h"
 #include "Core/HLE/sceCtrl.h"
 #include "Core/HLE/P2PTunnel.h"
+#include "Core/SaveSync.h"
 #include "Core/HLE/sceUsbCam.h"
 #include "Core/HLE/sceUsbGps.h"
 #include "Core/HLE/proAdhoc.h"
@@ -2124,6 +2125,8 @@ void NativeShutdown() {
 	// A half-written image would be left behind otherwise.
 	GamePacker::Shutdown();
 
+	// Before the tunnel: a P2P save sync runs over it.
+	SaveSync::Shutdown();
 	// Closes the P2P tunnel's connections and lets go of the Wi-Fi locks.
 	P2PTunnel::Shutdown();
 
