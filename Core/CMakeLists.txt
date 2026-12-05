@@ -682,6 +682,8 @@ add_library(Core STATIC
 	SaveState.h
 	SaveStateRewind.cpp
 	SaveStateRewind.h
+	FpsPatch.cpp
+	FpsPatch.h
 	SaveSync.cpp
 	SaveSync.h
 	Screenshot.cpp

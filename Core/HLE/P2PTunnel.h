@@ -106,6 +106,12 @@ void Shutdown();
 
 Status GetStatus();
 
+// A short text this device tells its connected peers: sent when a peer connects and again whenever it
+// changes. The 60 FPS patch uses it (Core/FpsPatch.h), so the players can match.
+void SetLocalInfo(const std::string &info);
+// What each connected peer last told us (empty if nothing yet). The client has just the host's.
+std::vector<std::string> PeerInfos();
+
 // The connection code format, public for the unit tests. kind is 'O' (the host's offer) or 'A' (a
 // client's answer), slot the client's (1 and up). ParseCode returns false for anything that isn't a
 // valid code, and takes one pasted with extra text or line breaks around or inside it.

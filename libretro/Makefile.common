@@ -974,6 +974,7 @@ SOURCES_CXX += \
 	       $(COREDIR)/RetroAchievements.cpp \
 	       $(COREDIR)/SaveState.cpp \
 	       $(COREDIR)/SaveStateRewind.cpp \
+	       $(COREDIR)/FpsPatch.cpp \
 	       $(COREDIR)/SaveSync.cpp \
 	       $(COREDIR)/Screenshot.cpp \
 	       $(COREDIR)/System.cpp \

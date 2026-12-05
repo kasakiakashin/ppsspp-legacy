@@ -99,6 +99,7 @@
 #include "Core/ConfigSettings.h"
 #include "Core/HLE/P2PTunnel.h"
 #include "Core/SaveSync.h"
+#include "Core/FpsPatch.h"
 #include "Core/HW/StereoResampler.h"
 #include "Common/Data/Convert/ColorConv.h"
 #include "Common/File/VFS/VFS.h"
@@ -5157,6 +5158,94 @@ static bool TestQueueBuf() {
 	return true;
 }
 
+static bool TestFpsPatch() {
+	using namespace FpsPatch;
+	// Which names count.
+	int score = 0;
+	EXPECT_TRUE(IsFpsCodeName("60 FPS", &score));
+	EXPECT_TRUE(IsFpsCodeName("Force 60 FPS Mode", &score));
+	EXPECT_FALSE(IsFpsCodeName("60 FPS [Off]", &score));
+	EXPECT_FALSE(IsFpsCodeName("60 FPS [Disable]", &score));
+	EXPECT_FALSE(IsFpsCodeName("30/60 FPS [Default]", &score));
+	EXPECT_FALSE(IsFpsCodeName("30 FPS", &score));
+	EXPECT_FALSE(IsFpsCodeName("\xE2\x86\x91[#Force FPS To Run At 60 FPS]", &score));
+	EXPECT_FALSE(IsFpsCodeName("_________[>>>60 FPS Cheats<<<]_________", &score));
+	int plain = 0, beta = 0, fixed = 0;
+	IsFpsCodeName("60 FPS", &plain);
+	IsFpsCodeName("60 FPS (Beta)", &beta);
+	IsFpsCodeName("60 FPS [Fixed Game Speed]", &fixed);
+	EXPECT_TRUE(beta < plain && plain < fixed);
+
+	const char *db =
+		"_S ULUS-10175\n"
+		"_G Other Game\n"
+		"_C0 60 FPS\n"
+		"_L 0x20000000 0x11111111\n"
+		"_S ULUS-10176\r\n"
+		"_G Ace Combat X [US]\r\n"
+		"_C0 _________[>>>FPS Cheats<<<]_________\r\n"
+		"_L 0x00000000 0x00000000\r\n"
+		"_C0 60 FPS (Beta)\r\n"
+		"_L 0x20000004 0x22222222\r\n"
+		"_C0 60 FPS\r\n"
+		"_L 0x200057E8 0x00000000\r\n"
+		"_L 0x20165598 0x3C0108AA\r\n"
+		"_C0 \xE2\x86\x91[#Force FPS To Run At 60 FPS]\r\n"
+		"_L 0x00000000 0x00000000\r\n"
+		"_C0 60 FPS [Off]\r\n"
+		"_L 0x200057E8 0x0E28922B\r\n"
+		"_C0 Max Money\r\n"
+		"_L 0x20280E78 0x3B9AC9FF\r\n"
+		"_S ULUS-10177\n"
+		"_C0 60 FPS\n"
+		"_L 0x20000008 0x33333333\n";
+
+	Code code;
+	EXPECT_TRUE(FindCode(db, "ULUS10176", &code));
+	EXPECT_EQ_STR(code.name, std::string("60 FPS"));
+	// The code's lines, then its comment.
+	EXPECT_EQ_INT((int)code.lines.size(), 4);
+	EXPECT_EQ_STR(code.lines[0], std::string("_L 0x200057E8 0x00000000"));
+	EXPECT_EQ_STR(code.lines[2], std::string("_C0 \xE2\x86\x91[#Force FPS To Run At 60 FPS]"));
+	EXPECT_TRUE(code.hash != 0);
+	// The comment doesn't change the hash, and neither does spacing or case.
+	EXPECT_TRUE(code.hash == HashCodeLines({ "_L 0x200057e8  0x00000000", "_L 0x20165598 0x3C0108AA" }));
+	Code none;
+	EXPECT_FALSE(FindCode(db, "ULUS10178", &none));
+	EXPECT_FALSE(FindCode(db, "../ULUS1", &none));
+
+	// Turning it on in a cheat file that has other cheats, then off again.
+	std::string file = "\xEF\xBB\xBF_S ULUS-10176\r\n_C1 Max Money\r\n_L 0x20280E78 0x3B9AC9FF\r\n";
+	EXPECT_TRUE(EnabledHashInCheatFile(file) == 0);
+	std::string on = ApplyToCheatFile(file, "ULUS10176", &code, true);
+	EXPECT_TRUE(EnabledHashInCheatFile(on) == code.hash);
+	EXPECT_TRUE(on.find("_C1 Max Money\r\n") != std::string::npos);
+	EXPECT_TRUE(on.compare(0, 3, "\xEF\xBB\xBF") == 0);
+	// Once is enough: on again doesn't add it twice.
+	EXPECT_TRUE(ApplyToCheatFile(on, "ULUS10176", &code, true) == on);
+	std::string off = ApplyToCheatFile(on, "ULUS10176", nullptr, false);
+	EXPECT_TRUE(EnabledHashInCheatFile(off) == 0);
+	EXPECT_TRUE(off.find("_C0 60 FPS\r\n") != std::string::npos);
+	EXPECT_TRUE(off.find("_C1 Max Money\r\n") != std::string::npos);
+	// And on again reuses the code that's already in the file.
+	EXPECT_TRUE(ApplyToCheatFile(off, "ULUS10176", &code, true) == on);
+	// A file without a game line gets one.
+	std::string fresh = ApplyToCheatFile("\xEF\xBB\xBF\n", "ULUS10176", &code, true);
+	EXPECT_TRUE(fresh.find("_S ULUS-10176\n_C1 60 FPS\n") != std::string::npos);
+
+	// What the players tell each other.
+	std::string id;
+	uint64_t hash = 0;
+	EXPECT_TRUE(ParseInfo(MakeInfo("ULUS10176", code.hash), &id, &hash));
+	EXPECT_EQ_STR(id, std::string("ULUS10176"));
+	EXPECT_TRUE(hash == code.hash);
+	EXPECT_TRUE(ParseInfo(MakeInfo("ULUS10176", 0), &id, &hash) && hash == 0);
+	EXPECT_FALSE(ParseInfo("", &id, &hash));
+	EXPECT_FALSE(ParseInfo("FPS60 ULUS10176 xyz", &id, &hash));
+	EXPECT_TRUE(MakeInfo("bad id", 1).empty());
+	return true;
+}
+
 static bool TestSaveSync() {
 	using namespace SaveSync;
 	UnitInfo none;
@@ -5543,6 +5632,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(IconCacheLoad),
 	TEST_ITEM(P2PTunnelCode),
 	TEST_ITEM(SaveSync),
+	TEST_ITEM(FpsPatch),
 };
 
 int main(int argc, const char *argv[]) {

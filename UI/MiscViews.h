@@ -175,6 +175,22 @@ private:
 	int height_ = 0;
 };
 
+// The 60 FPS patch switch (Core/FpsPatch.h) for one game. Says below it why it can't be used, and
+// offers to download the cheat database if that's what's missing.
+class FpsPatchCheckBox : public UI::CheckBox {
+public:
+	FpsPatchCheckBox(const std::string &gameID, UI::LayoutParams *layoutParams = nullptr);
+	void Update() override;
+	void Toggle() override;
+
+private:
+	void Refresh();
+
+	std::string gameID_;
+	bool value_ = false;
+	int lastState_ = -1;
+};
+
 class HintView : public UI::TextView {
 public:
 	HintView(std::string_view str, UI::LayoutParams *layoutParams = nullptr) : TextView(str, FLAG_WRAP_TEXT, false, layoutParams) {

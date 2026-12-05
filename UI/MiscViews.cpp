@@ -13,6 +13,9 @@
 #include "UI/GameInfoCache.h"
 #include "Common/UI/PopupScreens.h"
 #include "Core/Config.h"
+#include "Core/FpsPatch.h"
+#include "Core/System.h"
+#include "Common/System/OSD.h"
 #include "GPU/Common/PresentationCommon.h"
 #include "Core/Util/VideoPlayer.h"
 
@@ -599,4 +602,74 @@ void PMFVideoTexture::DrawFrame(UIContext &dc, const Bounds &bounds) {
 	dc.Draw()->DrawTexRect(bounds, 0.0f, 0.0f, 1.0f, 1.0f, 0xFFFFFFFF);
 	dc.Flush();
 	dc.RebindTexture();
+}
+
+FpsPatchCheckBox::FpsPatchCheckBox(const std::string &gameID, UI::LayoutParams *layoutParams)
+	: UI::CheckBox(&value_, T(I18NCat::CWCHEATS, "60 FPS"), "", layoutParams), gameID_(gameID) {
+	Refresh();
+}
+
+void FpsPatchCheckBox::Refresh() {
+	auto cw = GetI18NCategory(I18NCat::CWCHEATS);
+	FpsPatch::Availability availability = FpsPatch::Lookup(gameID_);
+	bool downloading = FpsPatch::IsDownloading();
+	value_ = FpsPatch::IsEnabled(gameID_);
+	int state = downloading ? 100 : (int)availability;
+	if (state == lastState_) {
+		return;
+	}
+	lastState_ = state;
+	switch (availability) {
+	case FpsPatch::Availability::Checking:
+		SetHintText(cw->T("Looking in the cheat database..."));
+		SetEnabled(false);
+		break;
+	case FpsPatch::Availability::NoDatabase:
+		if (downloading) {
+			SetHintText(cw->T("Downloading the cheat database..."));
+			SetEnabled(false);
+		} else {
+			SetHintText(cw->T("Needs the cheat database. Tap to download it."));
+			SetEnabled(true);
+		}
+		break;
+	case FpsPatch::Availability::NotFound:
+		SetHintText(cw->T("The cheat database has no 60 FPS code for this game"));
+		SetEnabled(false);
+		break;
+	case FpsPatch::Availability::Available:
+		SetHintText(ApplySafeSubstitutions(cw->T("Uses the cheat \"%1\". Players online should use the same."), FpsPatch::CodeName(gameID_)));
+		SetEnabled(true);
+		break;
+	}
+}
+
+void FpsPatchCheckBox::Update() {
+	UI::CheckBox::Update();
+	Refresh();
+}
+
+void FpsPatchCheckBox::Toggle() {
+	auto cw = GetI18NCategory(I18NCat::CWCHEATS);
+	FpsPatch::Availability availability = FpsPatch::Lookup(gameID_);
+	if (availability == FpsPatch::Availability::NoDatabase) {
+		FpsPatch::DownloadDatabase();
+		lastState_ = -1;
+		Refresh();
+		return;
+	}
+	if (availability != FpsPatch::Availability::Available) {
+		return;
+	}
+	bool enable = !FpsPatch::IsEnabled(gameID_);
+	std::string error;
+	if (!FpsPatch::SetEnabled(gameID_, enable, &error)) {
+		g_OSD.Show(OSDType::MESSAGE_ERROR, cw->T(error), 5.0f);
+	} else {
+		UI::PlayUISound(enable ? UI::UISound::TOGGLE_ON : UI::UISound::TOGGLE_OFF);
+		if (!enable && PSP_IsInited()) {
+			g_OSD.Show(OSDType::MESSAGE_INFO, cw->T("Restart the game to go back to normal speed"), 5.0f);
+		}
+	}
+	value_ = FpsPatch::IsEnabled(gameID_);
 }

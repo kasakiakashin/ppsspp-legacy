@@ -809,6 +809,11 @@ void GamePauseScreen::CreateViews() {
 		});
 	}
 
+	// Disc games only: homebrew has no entry in the cheat database.
+	if (PSP_CoreParameter().fileType != IdentifiedFileType::PPSSPP_GE_DUMP && !g_paramSFO.GetValueString("DISC_ID").empty() && g_paramSFO.GetDiscID().size() == 9) {
+		mainGroup->Add(new FpsPatchCheckBox(g_paramSFO.GetDiscID()));
+	}
+
 	if (g_Config.bEnableCheats && PSP_CoreParameter().fileType != IdentifiedFileType::PPSSPP_GE_DUMP) {
 		mainGroup->Add(new Choice(pa->T("Cheats"), ImageID("I_CHEAT")))->OnClick.Add([this](UI::EventParams &e) {
 			screenManager()->push(new CwCheatScreen(gamePath_));

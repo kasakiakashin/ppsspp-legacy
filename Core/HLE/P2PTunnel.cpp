@@ -162,6 +162,7 @@ enum : uint8_t {
 	MSG_DATA = 2,
 	MSG_CLOSE = 3,  // The sender is done sending on this stream (a FIN).
 	MSG_RESET = 4,  // The stream failed or was refused: drop it at once.
+	MSG_INFO = 5,   // Not a stream (id 0): the sender's info text (SetLocalInfo), whenever it changes.
 };
 static const int kKcpMtu = 1180;
 static const size_t kTcpReadChunk = 8192;
@@ -218,6 +219,9 @@ struct Peer {
 	int pingMs = -1;
 	double lastPingSent = 0.0;
 	bool remove = false;
+	std::string sentInfo;        // The info text this peer has from us.
+	bool infoSent = false;
+	std::string remoteInfo;      // The peer's.
 
 	bool Up() const {
 		int s = juiceState.load();
@@ -256,6 +260,7 @@ static Role g_activeRole = Role::Host;
 static SOCKET g_listeners[kNumForwardedPorts] = { INVALID_SOCKET, INVALID_SOCKET, INVALID_SOCKET };
 static bool g_networkLocksHeld = false;
 static std::mt19937 g_random{ std::random_device{}() };
+static std::string g_localInfo;
 
 // Shared by every peer, wherever it's sent from.
 static void JuiceLog(juice_log_level_t level, const char *message) {
@@ -606,6 +611,11 @@ static void HandleMessage(Peer *peer, const char *data, int len) {
 		}
 		break;
 	}
+	case MSG_INFO:
+		if (payloadLen <= 4096) {
+			peer->remoteInfo.assign(payload, payloadLen);
+		}
+		break;
 	}
 }
 
@@ -860,6 +870,9 @@ static void UpdatePeerState(Peer *peer) {
 			peer->everConnected = true;
 			peer->error.clear();
 			CreateKcp(peer);
+			// A new KCP conversation: the peer has nothing from us yet.
+			peer->infoSent = false;
+			peer->remoteInfo.clear();
 		}
 	} else if (js == JUICE_STATE_FAILED) {
 		if (g_activeRole == Role::Client && !peer->everConnected && !peer->localCode.empty() &&
@@ -884,6 +897,7 @@ static void UpdatePeerState(Peer *peer) {
 			ikcp_release(peer->kcp);
 			peer->kcp = nullptr;
 		}
+		peer->remoteInfo.clear();
 	}
 }
 
@@ -1032,6 +1046,11 @@ static void TunnelThread() {
 			uint32_t nowMs = NowMs();
 			for (auto &peer : g_peers) {
 				UpdatePeerState(peer.get());
+				if (peer->kcp && (!peer->infoSent || peer->sentInfo != g_localInfo)) {
+					SendMessage(peer.get(), MSG_INFO, 0, g_localInfo.data(), g_localInfo.size());
+					peer->sentInfo = g_localInfo;
+					peer->infoSent = true;
+				}
 				PumpPeer(peer.get(), nowMs);
 
 				// Finish the streams that are done.
@@ -1264,6 +1283,24 @@ void Shutdown() {
 	g_codeToCopy.clear();
 }
 
+void SetLocalInfo(const std::string &info) {
+	std::lock_guard<std::mutex> guard(g_mutex);
+	if (g_localInfo == info)
+		return;
+	g_localInfo = info;
+	g_idleCond.notify_one();
+}
+
+std::vector<std::string> PeerInfos() {
+	std::vector<std::string> infos;
+	std::lock_guard<std::mutex> guard(g_mutex);
+	for (auto &peer : g_peers) {
+		if (peer->kcp && (peer->state == State::ConnectedDirect || peer->state == State::ConnectedRelay))
+			infos.push_back(peer->remoteInfo);
+	}
+	return infos;
+}
+
 static int StateRank(State s) {
 	switch (s) {
 	case State::ConnectedDirect: return 6;
@@ -1322,6 +1359,8 @@ Status GetStatus() {
 	status.error = "The P2P tunnel isn't available in this build";
 	return status;
 }
+void SetLocalInfo(const std::string &info) {}
+std::vector<std::string> PeerInfos() { return {}; }
 
 #endif
 

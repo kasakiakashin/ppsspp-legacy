@@ -122,6 +122,8 @@
 #include "Core/HLE/sceCtrl.h"
 #include "Core/HLE/P2PTunnel.h"
 #include "Core/SaveSync.h"
+#include "Core/FpsPatch.h"
+#include "Core/ELF/ParamSFO.h"
 #include "Core/HLE/sceUsbCam.h"
 #include "Core/HLE/sceUsbGps.h"
 #include "Core/HLE/proAdhoc.h"
@@ -1377,6 +1379,14 @@ void NativeFrame(GraphicsContext *graphicsContext) {
 	Achievements::Idle();
 
 	g_DownloadManager.Update();
+
+	// Tells P2P tunnel peers which 60 FPS patch the running game uses, and matches the host's.
+	{
+		std::string fpsGameID;
+		if (PSP_IsInited() && !g_paramSFO.GetValueString("DISC_ID").empty())
+			fpsGameID = g_paramSFO.GetDiscID();
+		FpsPatch::Update(fpsGameID);
+	}
 
 	g_Discord.Update();
 

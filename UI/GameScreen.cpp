@@ -651,6 +651,11 @@ void GameScreen::CreateSettingsViews(UI::ViewGroup *rightColumn, bool inPopup) {
 		}
 	}
 
+	// Disc games only: homebrew has no entry in the cheat database.
+	if (!isHomebrew_ && info_->id.size() == 9 && !inGame_) {
+		choices->Add(new FpsPatchCheckBox(info_->id));
+	}
+
 	if (g_Config.bEnableCheats) {
 		auto pa = GetI18NCategory(I18NCat::PAUSE);
 		choices->Add(new Choice(pa->T("Cheats"), ImageID("I_CHEAT")))->OnClick.Add([this](UI::EventParams &e) {

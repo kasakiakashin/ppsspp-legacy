@@ -716,6 +716,7 @@ EXEC_AND_LIB_FILES := \
   $(SRC)/Core/RetroAchievements.cpp \
   $(SRC)/Core/SaveState.cpp \
   $(SRC)/Core/SaveStateRewind.cpp \
+  $(SRC)/Core/FpsPatch.cpp \
   $(SRC)/Core/SaveSync.cpp \
   $(SRC)/Core/Screenshot.cpp \
   $(SRC)/Core/System.cpp \

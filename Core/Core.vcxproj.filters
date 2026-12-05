@@ -1483,6 +1483,9 @@
     <ClCompile Include="SaveStateRewind.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="FpsPatch.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="SaveSync.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -2464,6 +2467,9 @@
       <Filter>Util</Filter>
     </ClInclude>
     <ClInclude Include="SaveStateRewind.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="FpsPatch.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="SaveSync.h">

@@ -418,6 +418,7 @@
     <ClCompile Include="pch.cpp" />
     <ClCompile Include="..\..\Core\Util\PathUtil.cpp" />
     <ClCompile Include="..\..\Core\SaveStateRewind.cpp" />
+    <ClCompile Include="..\..\Core\FpsPatch.cpp" />
     <ClCompile Include="..\..\Core\SaveSync.cpp" />
     <ClCompile Include="..\..\Core\Util\VideoPlayer.cpp" />
     <ClCompile Include="..\..\Core\CmdLine.cpp" />
@@ -731,6 +732,7 @@
     <ClInclude Include="targetver.h" />
     <ClInclude Include="..\..\Core\Util\PathUtil.h" />
     <ClInclude Include="..\..\Core\SaveStateRewind.h" />
+    <ClInclude Include="..\..\Core\FpsPatch.h" />
     <ClInclude Include="..\..\Core\SaveSync.h" />
     <ClInclude Include="..\..\Core\Util\VideoPlayer.h" />
     <ClInclude Include="..\..\Core\CmdLine.h" />
