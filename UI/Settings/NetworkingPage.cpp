@@ -116,8 +116,20 @@ static void CopyP2PCode(const std::string &code) {
 	g_OSD.Show(OSDType::MESSAGE_SUCCESS, n->T("P2P code copied to the clipboard. Send it to your partner."), 4.0f, "p2p-code");
 }
 
+// The tunnel connects with networking off, but games then say WLAN is off, so turn it on.
+static void EnableWlanForP2P() {
+	if (g_Config.bEnableWlan) {
+		return;
+	}
+	g_Config.bEnableWlan = true;
+	System_RequestLocalNetworkPermission();
+	auto n = GetI18NCategory(I18NCat::NETWORKING);
+	g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Networking turned on for the P2P tunnel"), 3.0f, "p2p-wlan");
+}
+
 static void SubmitP2PCode(std::string_view code) {
 	auto n = GetI18NCategory(I18NCat::NETWORKING);
+	EnableWlanForP2P();
 	std::string error;
 	if (P2PTunnel::SubmitRemoteCode(std::string(code), &error)) {
 		g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Partner's code accepted, connecting..."), 3.0f, "p2p-code");
@@ -181,7 +193,9 @@ static void BuildP2PTunnelSettings(SettingsPage *page, std::function<void(UI::Ev
 		return !PSP_IsInited();
 	}).OnChange([requestLocalNetwork](UI::EventParams &e) {
 		requestLocalNetwork(e);
-		if (!g_Config.bEnableP2PTunnel) {
+		if (g_Config.bEnableP2PTunnel) {
+			EnableWlanForP2P();
+		} else {
 			P2PTunnel::Disconnect();
 		}
 	}).Hint({ I18NCat::NETWORKING, "P2PTunnelHint", "Play ad hoc over the internet without a VPN or opening router ports. The host makes a code and sends it, the partner pastes it and sends back theirs, and the host pastes that. Overrides the ad hoc server and relay settings above." });
@@ -199,6 +213,7 @@ static void BuildP2PTunnelSettings(SettingsPage *page, std::function<void(UI::Ev
 			g_OSD.Show(OSDType::MESSAGE_INFO, n->T("As the client, first paste the host's code. Your code is made from it."), 4.0f, "p2p-code");
 			return;
 		}
+		EnableWlanForP2P();
 		g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Discovering NAT (STUN)..."), 2.0f, "p2p-code");
 		// The status view copies it once it's ready.
 		P2PTunnel::GenerateLocalCode();
