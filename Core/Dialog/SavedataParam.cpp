@@ -36,6 +36,7 @@
 #include "Core/HLE/sceChnnlsv.h"
 #include "Core/ELF/ParamSFO.h"
 #include "Core/HW/MemoryStick.h"
+#include "Core/Net/GoogleDriveSync.h"
 #include "Core/Util/PPGeDraw.h"
 
 #if PPSSPP_PLATFORM(SWITCH)
@@ -632,6 +633,7 @@ int SavedataParam::Save(SceUtilitySavedataParam* param, const std::string &saveD
 			WritePSPFile(snd0path, param->snd0FileData.buf, param->snd0FileData.size);
 		}
 	}
+	GoogleDriveSync::NotifySaved(GetSaveDir(param, saveDirName));
 	return 0;
 }
 

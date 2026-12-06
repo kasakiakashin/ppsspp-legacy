@@ -122,6 +122,7 @@
 #include "Core/HLE/sceCtrl.h"
 #include "Core/HLE/P2PTunnel.h"
 #include "Core/SaveSync.h"
+#include "Core/Net/GoogleDriveSync.h"
 #include "Core/FpsPatch.h"
 #include "Core/ELF/ParamSFO.h"
 #include "Core/HLE/sceUsbCam.h"
@@ -2137,6 +2138,8 @@ void NativeShutdown() {
 
 	// Before the tunnel: a P2P save sync runs over it.
 	SaveSync::Shutdown();
+	// Waits a few seconds for the uploads of the last game to finish.
+	GoogleDriveSync::Shutdown();
 	// Closes the P2P tunnel's connections and lets go of the Wi-Fi locks.
 	P2PTunnel::Shutdown();
 

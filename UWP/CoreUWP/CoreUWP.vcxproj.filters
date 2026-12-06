@@ -420,6 +420,8 @@
     <ClCompile Include="..\..\Core\SaveStateRewind.cpp" />
     <ClCompile Include="..\..\Core\FpsPatch.cpp" />
     <ClCompile Include="..\..\Core\SaveSync.cpp" />
+    <ClCompile Include="..\..\Core\Net\GoogleDriveAuth.cpp" />
+    <ClCompile Include="..\..\Core\Net\GoogleDriveSync.cpp" />
     <ClCompile Include="..\..\Core\Util\VideoPlayer.cpp" />
     <ClCompile Include="..\..\Core\CmdLine.cpp" />
     <ClCompile Include="..\..\Core\EmuThread.cpp" />
@@ -734,6 +736,9 @@
     <ClInclude Include="..\..\Core\SaveStateRewind.h" />
     <ClInclude Include="..\..\Core\FpsPatch.h" />
     <ClInclude Include="..\..\Core\SaveSync.h" />
+    <ClInclude Include="..\..\Core\Net\GoogleDriveAuth.h" />
+    <ClInclude Include="..\..\Core\Net\GoogleDriveConfig.h" />
+    <ClInclude Include="..\..\Core\Net\GoogleDriveSync.h" />
     <ClInclude Include="..\..\Core\Util\VideoPlayer.h" />
     <ClInclude Include="..\..\Core\CmdLine.h" />
     <ClInclude Include="..\..\Core\EmuThread.h" />

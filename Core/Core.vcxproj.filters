@@ -1489,6 +1489,12 @@
     <ClCompile Include="SaveSync.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Net\GoogleDriveAuth.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Net\GoogleDriveSync.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Util\VideoPlayer.cpp">
       <Filter>Util</Filter>
     </ClCompile>
@@ -2473,6 +2479,15 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="SaveSync.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Net\GoogleDriveAuth.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Net\GoogleDriveConfig.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Net\GoogleDriveSync.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Util\VideoPlayer.h">

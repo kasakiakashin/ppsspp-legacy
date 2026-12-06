@@ -1475,6 +1475,8 @@ static constexpr ConfigSetting networkSettings[] = {
 		.Label(I18NCat::SYSTEM, "Sync save states too"),
 	ConfigSetting("GoogleDriveClientId", SETTING(g_Config, sGoogleDriveClientId), "", CfgFlag::DEFAULT),
 	ConfigSetting("GoogleDriveClientSecret", SETTING(g_Config, sGoogleDriveClientSecret), "", CfgFlag::DEFAULT),
+	ConfigSetting("EnableGDriveSync", SETTING(g_Config, bEnableGDriveSync), false, CfgFlag::DEFAULT)
+		.Label(I18NCat::SYSTEM, "Sync SAVEDATA with Google Drive"),
 	ConfigSetting("PrimaryDNSServer", SETTING(g_Config, sInfrastructureDNSServer), "67.222.156.250", CfgFlag::PER_GAME),
 	ConfigSetting("AdhocSimDelayMs", SETTING(g_Config, iAdhocSimDelayMs), 0, CfgFlag::DEFAULT),
 	ConfigSetting("AdhocSimJitterMs", SETTING(g_Config, iAdhocSimJitterMs), 0, CfgFlag::DEFAULT),

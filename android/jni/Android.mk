@@ -718,6 +718,8 @@ EXEC_AND_LIB_FILES := \
   $(SRC)/Core/SaveStateRewind.cpp \
   $(SRC)/Core/FpsPatch.cpp \
   $(SRC)/Core/SaveSync.cpp \
+  $(SRC)/Core/Net/GoogleDriveAuth.cpp \
+  $(SRC)/Core/Net/GoogleDriveSync.cpp \
   $(SRC)/Core/Screenshot.cpp \
   $(SRC)/Core/System.cpp \
   $(SRC)/Core/TiltEventProcessor.cpp \

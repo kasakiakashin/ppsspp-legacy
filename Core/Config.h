@@ -696,6 +696,8 @@ public:
 	// The OAuth client ("TVs and Limited Input devices") Drive sign-in uses. Empty: PPSSPP_GDRIVE_CLIENT_ID / _SECRET from the build.
 	std::string sGoogleDriveClientId;
 	std::string sGoogleDriveClientSecret;
+	// Google Drive SAVEDATA sync (Core/Net/GoogleDriveSync.h).
+	bool bEnableGDriveSync;
 
 	std::string sAdhocServerListUrl;
 	std::vector<std::string> vCustomAdhocServerList;

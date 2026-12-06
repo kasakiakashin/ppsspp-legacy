@@ -686,6 +686,11 @@ add_library(Core STATIC
 	FpsPatch.h
 	SaveSync.cpp
 	SaveSync.h
+	Net/GoogleDriveAuth.cpp
+	Net/GoogleDriveAuth.h
+	Net/GoogleDriveConfig.h
+	Net/GoogleDriveSync.cpp
+	Net/GoogleDriveSync.h
 	Screenshot.cpp
 	Screenshot.h
 	System.cpp

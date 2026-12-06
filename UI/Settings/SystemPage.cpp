@@ -19,6 +19,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,9 @@
 #include "Core/ConfigValues.h"
 #include "Core/HLE/P2PTunnel.h"
 #include "Core/HLE/sceUtility.h"
+#include "Core/Net/GoogleDriveAuth.h"
+#include "Core/Net/GoogleDriveConfig.h"
+#include "Core/Net/GoogleDriveSync.h"
 #include "Core/Reporting.h"
 #include "Core/SaveSync.h"
 #include "Core/System.h"
@@ -266,6 +270,136 @@ private:
 	std::string lastLoginError_;
 };
 
+// Google Drive SAVEDATA sync: the connected account, or what the sync is doing. Polls the sync and
+// sign-in state, and tells about failures once in an OSD message.
+class GDriveStatusView : public UI::InfoItem {
+public:
+	GDriveStatusView(std::string_view text, bool account) : UI::InfoItem(text, ""), account_(account) {
+		lastPhase_ = GoogleDriveSync::GetStatus().phase;
+		lastError_ = GoogleDriveAuth::LastError();
+		Refresh();
+	}
+	void Update() override {
+		UI::InfoItem::Update();
+		double now = time_now_d();
+		if (now - lastRefresh_ >= 0.25) {
+			lastRefresh_ = now;
+			Refresh();
+		}
+	}
+
+private:
+	void Refresh() {
+		auto sy = GetI18NCategory(I18NCat::SYSTEM);
+		GoogleDriveAuth::State auth = GoogleDriveAuth::GetState();
+		if (account_) {
+			switch (auth) {
+			case GoogleDriveAuth::State::NotConfigured: SetRightText(sy->T("Not set up in this build")); break;
+			case GoogleDriveAuth::State::SignedOut: SetRightText(sy->T("Disconnected")); break;
+			case GoogleDriveAuth::State::WaitingForBrowser: SetRightText(sy->T("Waiting for the browser...")); break;
+			case GoogleDriveAuth::State::SignedIn: SetRightText(GoogleDriveAuth::AccountName()); break;
+			}
+			// The account row tells about sign-in errors, the status row about sync errors.
+			std::string error = GoogleDriveAuth::LastError();
+			if (!error.empty() && error != lastError_) {
+				g_OSD.Show(OSDType::MESSAGE_ERROR, sy->T(error), 5.0f, "gdrive-login");
+			} else if (auth == GoogleDriveAuth::State::SignedIn && lastAuth_ == GoogleDriveAuth::State::WaitingForBrowser) {
+				g_OSD.Show(OSDType::MESSAGE_SUCCESS, ApplySafeSubstitutions(sy->T("Connected to Google Drive as %1"), GoogleDriveAuth::AccountName()), 4.0f, "gdrive-login");
+			}
+			lastError_ = error;
+			lastAuth_ = auth;
+			return;
+		}
+
+		GoogleDriveSync::Status status = GoogleDriveSync::GetStatus();
+		std::string text;
+		if (auth != GoogleDriveAuth::State::SignedIn) {
+			text = sy->T("Disconnected");
+		} else if (!g_Config.bEnableGDriveSync) {
+			text = sy->T("Off");
+		} else {
+			switch (status.phase) {
+			case GoogleDriveSync::Phase::Off:
+			case GoogleDriveSync::Phase::Idle: text = sy->T("Not synced yet"); break;
+			case GoogleDriveSync::Phase::Syncing: text = sy->T("Syncing SAVEDATA..."); break;
+			case GoogleDriveSync::Phase::Done: {
+				char clock[16] = "";
+				time_t t = (time_t)status.finishedAt;
+				struct tm *local = localtime(&t);
+				if (local) {
+					strftime(clock, sizeof(clock), "%H:%M", local);
+				}
+				text = ApplySafeSubstitutions(sy->T("Synced (%1)"), clock);
+				break;
+			}
+			case GoogleDriveSync::Phase::Failed: text = sy->T(status.error); break;
+			}
+		}
+		SetRightText(text);
+
+		if (status.phase != lastPhase_) {
+			if (status.phase == GoogleDriveSync::Phase::Failed && status.error != "Cancelled") {
+				g_OSD.Show(OSDType::MESSAGE_ERROR, sy->T(status.error), 5.0f, "gdrive-sync");
+			}
+			lastPhase_ = status.phase;
+		}
+	}
+
+	bool account_;
+	double lastRefresh_ = 0.0;
+	GoogleDriveSync::Phase lastPhase_;
+	GoogleDriveAuth::State lastAuth_ = GoogleDriveAuth::State::SignedOut;
+	std::string lastError_;
+};
+
+static void AddGoogleDriveSyncSettings(SettingsPage *page) {
+	using namespace UI;
+
+	page->Header("Google Drive SAVEDATA sync");
+	if (!GoogleDriveConfig::IsConfigured()) {
+		page->Custom("Fill in Core/Net/GoogleDriveConfig.h to use Google Drive sync", [](UI::ViewGroup *parent) -> UI::View * {
+			NoticeView *notice = parent->Add(new NoticeView(NoticeLevel::WARN, T(I18NCat::SYSTEM, "Fill in Core/Net/GoogleDriveConfig.h to use Google Drive sync"), ""));
+			notice->SetWrapText(true);
+			return notice;
+		});
+		return;
+	}
+
+	page->Setting(&g_Config.bEnableGDriveSync).OnChange([](UI::EventParams &e) {
+		if (g_Config.bEnableGDriveSync) {
+			GoogleDriveSync::SyncAllNow();
+		}
+	}).Hint({ I18NCat::SYSTEM, "GDriveSyncHint", "Keeps PSP/SAVEDATA in a PPSSPP_Saves folder on your Google Drive: when a game starts, when it saves, and when it closes. The newer copy wins, and a save that gets replaced is kept in PSP/SAVEDATA_BACKUP first. PPSSPP can only see the files it puts on your Drive." });
+
+	page->Custom("Google account", [](UI::ViewGroup *parent) -> UI::View * {
+		return parent->Add(new GDriveStatusView(T(I18NCat::SYSTEM, "Google account"), true));
+	});
+	page->Custom("Sync status", [](UI::ViewGroup *parent) -> UI::View * {
+		return parent->Add(new GDriveStatusView(T(I18NCat::SYSTEM, "Sync status"), false));
+	});
+
+	page->Choice("Connect Google account", ImageID("I_LINK_OUT")).EnabledFunc([] {
+		return GoogleDriveAuth::GetState() == GoogleDriveAuth::State::SignedOut;
+	}).OnClick([](UI::EventParams &e) {
+		GoogleDriveAuth::StartSignIn();
+	}).Hint({ I18NCat::SYSTEM, "GDriveConnectHint", "Opens Google's sign-in page in your browser. Pick your account and allow access, then come back to PPSSPP." });
+	page->Choice("Disconnect Google account").EnabledFunc([] {
+		GoogleDriveAuth::State state = GoogleDriveAuth::GetState();
+		return !GoogleDriveSync::IsBusy() && (state == GoogleDriveAuth::State::SignedIn || state == GoogleDriveAuth::State::WaitingForBrowser);
+	}).OnClick([](UI::EventParams &e) {
+		if (GoogleDriveAuth::GetState() == GoogleDriveAuth::State::WaitingForBrowser) {
+			GoogleDriveAuth::CancelSignIn();
+		} else {
+			GoogleDriveAuth::SignOut();
+		}
+	});
+	page->Choice("Sync saves now").EnabledFunc([] {
+		return g_Config.bEnableGDriveSync && !GoogleDriveSync::IsBusy() && GoogleDriveAuth::GetState() == GoogleDriveAuth::State::SignedIn;
+	}).OnClick([](UI::EventParams &e) {
+		GoogleDriveSync::SyncAllNow();
+	});
+}
+
 static void BuildSaveSyncPage(SettingsPage *page) {
 	using namespace UI;
 	SettingsPageHost *host = page->Host();
@@ -419,6 +553,8 @@ void BuildSystemSettings(SettingsPage *page, SystemPageState *state) {
 	});
 	page->Setting(&g_Config.bAutoSaveStateOnExit);
 	page->Link("Save sync", I18NCat::SYSTEM, &BuildSaveSyncPage);
+
+	AddGoogleDriveSyncSettings(page);
 
 	page->Header("PSP storage settings");
 

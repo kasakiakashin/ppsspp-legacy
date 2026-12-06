@@ -99,6 +99,8 @@
 #include "Core/ConfigSettings.h"
 #include "Core/HLE/P2PTunnel.h"
 #include "Core/SaveSync.h"
+#include "Core/Net/GoogleDriveAuth.h"
+#include "Core/Net/GoogleDriveSync.h"
 #include "Core/FpsPatch.h"
 #include "Core/HW/StereoResampler.h"
 #include "Common/Data/Convert/ColorConv.h"
@@ -5246,6 +5248,51 @@ static bool TestFpsPatch() {
 	return true;
 }
 
+static bool TestGoogleDriveSync() {
+	using namespace GoogleDriveSync;
+	using Hashes = std::map<std::string, std::string>;
+
+	// RFC 7636, appendix B.
+	EXPECT_EQ_STR(GoogleDriveAuth::MakeCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), std::string("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"));
+	EXPECT_EQ_STR(GoogleDriveAuth::QueryParam("GET /?state=xyz&code=4%2F0Ab_c HTTP/1.1", "code"), std::string("4/0Ab_c"));
+	EXPECT_EQ_STR(GoogleDriveAuth::QueryParam("GET /?state=xyz&code=abc HTTP/1.1", "state"), std::string("xyz"));
+	EXPECT_EQ_STR(GoogleDriveAuth::QueryParam("GET /favicon.ico HTTP/1.1", "code"), std::string(""));
+	EXPECT_EQ_STR(GoogleDriveAuth::QueryParam("GET /?error=access_denied&state=s HTTP/1.1", "error"), std::string("access_denied"));
+	EXPECT_EQ_STR(GoogleDriveAuth::UrlEncode("http://127.0.0.1:5000"), std::string("http%3A%2F%2F127.0.0.1%3A5000"));
+	EXPECT_EQ_STR(GoogleDriveAuth::UrlDecode("a%20b+c"), std::string("a b c"));
+
+	EXPECT_EQ_INT(ParseRfc3339("2023-11-14T22:13:20.000Z"), 1700000000);
+	EXPECT_EQ_INT(ParseRfc3339("2023-11-14T22:13:20Z"), 1700000000);
+	EXPECT_EQ_INT(ParseRfc3339("2023-11-14T19:13:20-03:00"), 1700000000);
+	EXPECT_EQ_INT(ParseRfc3339("garbage"), 0);
+	EXPECT_EQ_STR(FormatRfc3339(1700000000), std::string("2023-11-14T22:13:20.000Z"));
+	EXPECT_EQ_STR(FormatRfc3339(0), std::string("1970-01-01T00:00:00.000Z"));
+	EXPECT_EQ_INT(ParseRfc3339(FormatRfc3339(951782400)), 951782400);  // 2000-02-29
+
+	EXPECT_TRUE(IsSafeName("ULUS10041DATA00"));
+	EXPECT_TRUE(IsSafeName("PARAM.SFO"));
+	EXPECT_FALSE(IsSafeName(""));
+	EXPECT_FALSE(IsSafeName(".."));
+	EXPECT_FALSE(IsSafeName("../SYSTEM"));
+	EXPECT_FALSE(IsSafeName("a\\b"));
+
+	const Hashes a = { { "DATA.BIN", "aa" }, { "PARAM.SFO", "11" } };
+	const Hashes b = { { "DATA.BIN", "bb" }, { "PARAM.SFO", "22" } };
+	const Hashes c = { { "DATA.BIN", "cc" }, { "PARAM.SFO", "33" } };
+	const Hashes none;
+	EXPECT_TRUE(Decide(a, 100, a, 50, none) == Direction::None);
+	EXPECT_TRUE(Decide(a, 100, none, 0, none) == Direction::Upload);
+	EXPECT_TRUE(Decide(none, 0, a, 100, none) == Direction::Download);
+	// Only one side changed since the last sync: it wins, whatever the clocks say.
+	EXPECT_TRUE(Decide(b, 10, a, 999, a) == Direction::Upload);
+	EXPECT_TRUE(Decide(a, 999, b, 10, a) == Direction::Download);
+	// Both changed, or never synced: the newest wins, ties stay local.
+	EXPECT_TRUE(Decide(b, 100, c, 200, a) == Direction::Download);
+	EXPECT_TRUE(Decide(b, 200, c, 100, a) == Direction::Upload);
+	EXPECT_TRUE(Decide(b, 100, c, 100, none) == Direction::Upload);
+	return true;
+}
+
 static bool TestSaveSync() {
 	using namespace SaveSync;
 	UnitInfo none;
@@ -5632,6 +5679,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(IconCacheLoad),
 	TEST_ITEM(P2PTunnelCode),
 	TEST_ITEM(SaveSync),
+	TEST_ITEM(GoogleDriveSync),
 	TEST_ITEM(FpsPatch),
 };
 

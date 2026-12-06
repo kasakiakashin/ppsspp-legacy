@@ -85,6 +85,7 @@
 #include "GPU/Debugger/Playback.h"
 #include "GPU/Debugger/RecordFormat.h"
 #include "UI/DiscordIntegration.h"
+#include "Core/Net/GoogleDriveSync.h"
 
 enum CPUThreadState {
 	CPU_THREAD_NOT_RUNNING,
@@ -569,6 +570,11 @@ static bool CPU_Init(FileLoader *fileLoader, IdentifiedFileType type, std::strin
 	// Homebrew get fake disc IDs assigned to the global paramSFO, so they shouldn't clash with real games.
 
 	std::string discId = g_paramSFO.GetDiscID();
+	if (type != IdentifiedFileType::PPSSPP_GE_DUMP && !g_CoreParameter.headLess) {
+		// Pulls this game's newer saves from Google Drive before it can read them. We're on the
+		// loading thread, so waiting here only holds up the boot.
+		GoogleDriveSync::SyncGameBeforeBoot(discId, 15.0);
+	}
 	if (type == IdentifiedFileType::PPSSPP_GE_DUMP && g_CoreParameter.headLess && !g_CoreParameter.dumpCompat) {
 		// Headless replays frame dumps to compare them with references and with the PSP, which a game's
 		// workarounds would skew: DarkStalkers' present hack replaces the game's final upscale.
@@ -1070,6 +1076,11 @@ void PSP_Shutdown(bool success) {
 			g_bootState = BootState::Off;
 			return;
 		}
+	}
+
+	if (!g_CoreParameter.headLess) {
+		// Uploads the saves the game wrote, in the background.
+		GoogleDriveSync::NotifyGameExit(g_paramSFO.GetDiscID());
 	}
 
 	Core_Stop();

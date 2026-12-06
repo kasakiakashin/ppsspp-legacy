@@ -976,6 +976,8 @@ SOURCES_CXX += \
 	       $(COREDIR)/SaveStateRewind.cpp \
 	       $(COREDIR)/FpsPatch.cpp \
 	       $(COREDIR)/SaveSync.cpp \
+	       $(COREDIR)/Net/GoogleDriveAuth.cpp \
+	       $(COREDIR)/Net/GoogleDriveSync.cpp \
 	       $(COREDIR)/Screenshot.cpp \
 	       $(COREDIR)/System.cpp \
 	       $(COREDIR)/Util/AtracTrack.cpp \
