@@ -9,6 +9,8 @@ on:
 
 jobs:
   build:
+    # Publishing the image needs the main repository's package permissions.
+    if: github.repository == 'hrydgard/ppsspp'
     runs-on: ubuntu-latest
 
     steps:

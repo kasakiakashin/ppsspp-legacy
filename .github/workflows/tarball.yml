@@ -9,6 +9,10 @@ on:
     tags:
       - "v*.*"
 
+permissions:
+  # To attach the builds to the release of a tag.
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -26,6 +26,10 @@ env:
   #SDL_VIDEODRIVER: "dummy"
   #BUILD_CONFIGURATION: Release #RelWithDebInfo
 
+permissions:
+  # To attach the builds to the release of a tag.
+  contents: write
+
 jobs:
   build:
     name: build (${{ matrix.id }})
@@ -68,6 +72,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Write the Google Drive client
+        shell: bash
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+        run: python3 Tools/write_gdrive_config.py || python Tools/write_gdrive_config.py
 
       - name: Check Valid Version Tags
         id: valid-tags
