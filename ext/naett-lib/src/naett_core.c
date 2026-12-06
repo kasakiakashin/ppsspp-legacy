@@ -399,6 +399,12 @@ int naettGetStatus(const naettRes* response) {
     return res->code;
 }
 
+const char* naettGetErrorText(const naettRes* response) {
+    assert(response != NULL);
+    InternalResponse* res = (InternalResponse*)response;
+    return res->errorText;
+}
+
 static void freeKVList(KVLink* node) {
     while (node != NULL) {
         free((void*) node->key);

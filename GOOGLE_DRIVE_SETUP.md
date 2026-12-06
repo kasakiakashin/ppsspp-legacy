@@ -5,8 +5,8 @@ quem usa o app, no Windows e no Android. Para isso, o build precisa de um client
 Você cria esse cliente uma vez, cola os valores em `Core/Net/GoogleDriveConfig.h` e compila. Depois,
 qualquer pessoa conecta a própria conta Google com um clique, sem fazer nenhuma configuração.
 
-Enquanto os valores forem os de exemplo (`YOUR_...`), a seção do Google Drive em
-Configurações → Sistema só mostra um aviso.
+Enquanto os valores forem os de exemplo (`YOUR_...`), o método Google Drive em
+Configurações → Sistema → Save sync só mostra um aviso.
 
 ## 1. Criar o projeto e ativar a API do Drive
 
@@ -59,8 +59,9 @@ Em **Tela de consentimento OAuth → Público-alvo**, clique em **Publicar app**
 
 ## Como funciona no app
 
-- **Configurações → Sistema → Sincronização do SAVEDATA com o Google Drive**: ligue a opção, toque
-  em **Conectar conta Google**, escolha a conta no navegador e volte ao PPSSPP.
+- **Configurações → Sistema → Save sync**: escolha **Google Drive** em **Sync method**, toque em
+  **Conectar conta Google**, escolha a conta no navegador e volte ao PPSSPP. Com esse método
+  escolhido e a conta conectada, a sincronização é automática.
 - O token de atualização fica em `PSP/SYSTEM/ppsspp_gdrive.json`. **Desconectar** apaga esse arquivo
   e revoga o acesso no Google.
 - A sincronização acontece ao iniciar um jogo (antes de ele ler os saves, esperando até 15 segundos),

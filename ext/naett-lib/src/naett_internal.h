@@ -99,6 +99,8 @@ typedef struct {
     Buffer body;
     int contentLength;  // 0 if headers not read, -1 if Content-Length missing.
     int totalBytesRead;
+    // PPSSPP: what went wrong, for a processing error (see naettGetErrorText).
+    char errorText[512];
 #if __APPLE__
     id session;
 #endif

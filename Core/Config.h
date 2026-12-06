@@ -690,14 +690,10 @@ public:
 	int iP2PRole;  // P2PTunnel::Role: 0 = host (creates the room), 1 = client (joins).
 	std::string sP2PStunServer;  // host:port
 	std::string sP2PTurnServer;  // Optional relay, user:password@host:port.
-	// Save sync (Core/SaveSync.h).
-	int iSaveSyncMethod;  // SaveSync::Method: 0 = P2P, 1 = Google Drive.
-	bool bSaveSyncStates;  // Save states too, not just game saves.
-	// The OAuth client ("TVs and Limited Input devices") Drive sign-in uses. Empty: PPSSPP_GDRIVE_CLIENT_ID / _SECRET from the build.
-	std::string sGoogleDriveClientId;
-	std::string sGoogleDriveClientSecret;
-	// Google Drive SAVEDATA sync (Core/Net/GoogleDriveSync.h).
-	bool bEnableGDriveSync;
+	// Save sync. SaveSync::Method: 0 = P2P (Core/SaveSync.h), 1 = Google Drive (Core/Net/GoogleDriveSync.h),
+	// which syncs on its own whenever it's chosen and signed in.
+	int iSaveSyncMethod;
+	bool bSaveSyncStates;  // Save states too, not just game saves. P2P only.
 
 	std::string sAdhocServerListUrl;
 	std::vector<std::string> vCustomAdhocServerList;

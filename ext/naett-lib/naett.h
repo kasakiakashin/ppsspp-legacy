@@ -109,6 +109,12 @@ enum naettStatus {
 int naettGetStatus(const naettRes* response);
 
 /**
+ * @brief PPSSPP: Says what went wrong when the status is a processing error, if the backend knows
+ * (the Java exception on Android). Empty otherwise.
+ */
+const char* naettGetErrorText(const naettRes* response);
+
+/**
  * @brief Returns the response body.
  * The body returned by this method is always empty when a custom
  * body reader has been set up using the `naettBodyReader` option.

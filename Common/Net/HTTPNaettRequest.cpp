@@ -197,6 +197,10 @@ bool HTTPSRequest::Done() {
 		buffer_.Append(sink_->buffer);
 	}
 	if (resultCode_ < 0) {
+		errorText_ = naettGetErrorText(res_);
+		if (!errorText_.empty()) {
+			ERROR_LOG(Log::HTTP, "Request to '%s' failed: %s", url_.c_str(), errorText_.c_str());
+		}
 		// It's a naett error. Translate and handle.
 		switch (resultCode_) {
 		case naettConnectionError:  // -1

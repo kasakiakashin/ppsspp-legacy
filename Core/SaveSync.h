@@ -17,15 +17,13 @@
 
 #pragma once
 
-// Keeps game saves (and, optionally, save states) the same on two devices. Two ways:
+// Keeps game saves (and, optionally, save states) the same on two devices, straight between them
+// over the P2P tunnel (Core/HLE/P2PTunnel) while both are connected. The host waits, the client
+// starts it. Nothing is stored anywhere else.
 //
-// - P2P: straight between two devices over the P2P tunnel (Core/HLE/P2PTunnel), while both are
-//   connected. The host waits, the client starts it. Nothing is stored anywhere else.
-// - Google Drive: through the app's own hidden folder on the user's Drive (appDataFolder), so the
-//   devices don't have to be on at the same time. Sign-in is Google's device flow: the app shows a
-//   code, and the user enters it at google.com/device on any phone or computer.
+// The other sync method, Google Drive, is Core/Net/GoogleDriveSync: Method only picks between them.
 //
-// Both compare the same thing. A save is a unit: a SAVEDATA folder, or one save state file. Each
+// A save is a unit: a SAVEDATA folder, or one save state file. Each
 // side knows, per unit, a content hash and the time that version was made. Where the hashes
 // differ, the newer one wins; the copy it replaces goes to PSP/SYSTEM/SAVESYNC_BACKUP first.
 // Deleting a save isn't synced.
@@ -64,27 +62,9 @@ struct Status {
 void StartP2PHost();
 void StartP2PClient();
 
-// Google Drive. Needs a sign-in first (GetDriveLogin() == SignedIn).
-void StartDrive();
-
 void Cancel();
 Status GetStatus();
 bool IsBusy();
-
-enum class DriveLogin {
-	NotConfigured,   // No OAuth client ID in this build or in the config.
-	SignedOut,
-	WaitingForUser,  // Showing a code (DriveUserCode) to enter at DriveVerificationUrl.
-	SignedIn,
-};
-
-DriveLogin GetDriveLogin();
-void StartDriveLogin();
-void DriveSignOut();
-std::string DriveUserCode();
-std::string DriveVerificationUrl();
-// The last sign-in error, if the sign-in went back to SignedOut because of one. English.
-std::string DriveLoginError();
 
 // Stops the worker. At app shutdown.
 void Shutdown();

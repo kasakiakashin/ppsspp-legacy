@@ -104,6 +104,8 @@ public:
 
 	// NOTE! The value of ResultCode is INVALID until Done() returns true.
 	int ResultCode() const { return resultCode_; }
+	// What went wrong when ResultCode is negative, if known (the Java exception on Android).
+	const std::string &ErrorText() const { return errorText_; }
 
 protected:
 	RequestMethod method_;
@@ -115,6 +117,7 @@ protected:
 	Buffer buffer_;
 	bool cancelled_ = false;
 	int resultCode_ = 0;
+	std::string errorText_;
 	bool hasRunCallback_ = false;
 	std::vector<std::string> responseHeaders_;
 	std::vector<std::pair<std::string, std::string>> extraHeaders_;

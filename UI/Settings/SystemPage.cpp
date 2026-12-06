@@ -213,7 +213,7 @@ static void OnPSPModelChanged(SettingsPageHost *host, int previous) {
 
 // Using SYSTEM translations
 // TODO: Does PSPModel really belong here?
-// Save sync: what it's doing, and the sign-in code while signing in to Drive. Polls SaveSync.
+// P2P save sync: what it's doing. Polls SaveSync.
 class SaveSyncStatusView : public UI::InfoItem {
 public:
 	SaveSyncStatusView(std::string_view text) : UI::InfoItem(text, "") {
@@ -243,10 +243,6 @@ private:
 		case SaveSync::Phase::Done: text = sy->T("Done"); break;
 		case SaveSync::Phase::Failed: text = sy->T("Failed"); break;
 		}
-		if (g_Config.iSaveSyncMethod == (int)SaveSync::Method::GoogleDrive && SaveSync::GetDriveLogin() == SaveSync::DriveLogin::WaitingForUser) {
-			std::string code = SaveSync::DriveUserCode();
-			text = code.empty() ? std::string(sy->T("Connecting...")) : ApplySafeSubstitutions(sy->T("Code: %1"), code);
-		}
 		SetRightText(text);
 
 		// Tell once, when it ends.
@@ -258,16 +254,10 @@ private:
 			}
 			lastPhase_ = status.phase;
 		}
-		std::string loginError = SaveSync::DriveLoginError();
-		if (!loginError.empty() && loginError != lastLoginError_) {
-			g_OSD.Show(OSDType::MESSAGE_ERROR, sy->T(loginError), 5.0f, "savesync-login");
-		}
-		lastLoginError_ = loginError;
 	}
 
 	double lastRefresh_ = 0.0;
 	SaveSync::Phase lastPhase_;
-	std::string lastLoginError_;
 };
 
 // Google Drive SAVEDATA sync: the connected account, or what the sync is doing. Polls the sync and
@@ -305,6 +295,8 @@ private:
 				g_OSD.Show(OSDType::MESSAGE_ERROR, sy->T(error), 5.0f, "gdrive-login");
 			} else if (auth == GoogleDriveAuth::State::SignedIn && lastAuth_ == GoogleDriveAuth::State::WaitingForBrowser) {
 				g_OSD.Show(OSDType::MESSAGE_SUCCESS, ApplySafeSubstitutions(sy->T("Connected to Google Drive as %1"), GoogleDriveAuth::AccountName()), 4.0f, "gdrive-login");
+				// First sync right away, rather than at the next game.
+				GoogleDriveSync::SyncAllNow();
 			}
 			lastError_ = error;
 			lastAuth_ = auth;
@@ -315,8 +307,6 @@ private:
 		std::string text;
 		if (auth != GoogleDriveAuth::State::SignedIn) {
 			text = sy->T("Disconnected");
-		} else if (!g_Config.bEnableGDriveSync) {
-			text = sy->T("Off");
 		} else {
 			switch (status.phase) {
 			case GoogleDriveSync::Phase::Off:
@@ -352,24 +342,18 @@ private:
 	std::string lastError_;
 };
 
+// The Save sync page's rows for the Google Drive method (Core/Net/GoogleDriveSync).
 static void AddGoogleDriveSyncSettings(SettingsPage *page) {
 	using namespace UI;
 
-	page->Header("Google Drive SAVEDATA sync");
 	if (!GoogleDriveConfig::IsConfigured()) {
-		page->Custom("Fill in Core/Net/GoogleDriveConfig.h to use Google Drive sync", [](UI::ViewGroup *parent) -> UI::View * {
-			NoticeView *notice = parent->Add(new NoticeView(NoticeLevel::WARN, T(I18NCat::SYSTEM, "Fill in Core/Net/GoogleDriveConfig.h to use Google Drive sync"), ""));
+		page->Custom("Google Drive isn't set up in this build", [](UI::ViewGroup *parent) -> UI::View * {
+			NoticeView *notice = parent->Add(new NoticeView(NoticeLevel::WARN, T(I18NCat::SYSTEM, "Google Drive isn't set up in this build"), ""));
 			notice->SetWrapText(true);
 			return notice;
 		});
 		return;
 	}
-
-	page->Setting(&g_Config.bEnableGDriveSync).OnChange([](UI::EventParams &e) {
-		if (g_Config.bEnableGDriveSync) {
-			GoogleDriveSync::SyncAllNow();
-		}
-	}).Hint({ I18NCat::SYSTEM, "GDriveSyncHint", "Keeps PSP/SAVEDATA in a PPSSPP_Saves folder on your Google Drive: when a game starts, when it saves, and when it closes. The newer copy wins, and a save that gets replaced is kept in PSP/SAVEDATA_BACKUP first. PPSSPP can only see the files it puts on your Drive." });
 
 	page->Custom("Google account", [](UI::ViewGroup *parent) -> UI::View * {
 		return parent->Add(new GDriveStatusView(T(I18NCat::SYSTEM, "Google account"), true));
@@ -394,10 +378,10 @@ static void AddGoogleDriveSyncSettings(SettingsPage *page) {
 		}
 	});
 	page->Choice("Sync saves now").EnabledFunc([] {
-		return g_Config.bEnableGDriveSync && !GoogleDriveSync::IsBusy() && GoogleDriveAuth::GetState() == GoogleDriveAuth::State::SignedIn;
+		return !GoogleDriveSync::IsBusy() && GoogleDriveAuth::GetState() == GoogleDriveAuth::State::SignedIn;
 	}).OnClick([](UI::EventParams &e) {
 		GoogleDriveSync::SyncAllNow();
-	});
+	}).Hint({ I18NCat::SYSTEM, "GDriveSyncHint", "Keeps PSP/SAVEDATA in a PPSSPP_Saves folder on your Google Drive: when a game starts, when it saves, and when it closes. The newer copy wins, and a save that gets replaced is kept in PSP/SAVEDATA_BACKUP first. PPSSPP can only see the files it puts on your Drive." });
 }
 
 static void BuildSaveSyncPage(SettingsPage *page) {
@@ -407,10 +391,19 @@ static void BuildSaveSyncPage(SettingsPage *page) {
 
 	page->Header("Save sync");
 	page->Setting(&g_Config.iSaveSyncMethod).EnabledFunc([] {
-		return !SaveSync::IsBusy();
+		return !SaveSync::IsBusy() && !GoogleDriveSync::IsBusy();
 	}).OnChange([host](UI::EventParams &e) {
+		if (g_Config.iSaveSyncMethod == (int)SaveSync::Method::GoogleDrive) {
+			GoogleDriveSync::SyncAllNow();
+		}
 		host->RecreatePageViews();
-	}).Hint({ I18NCat::SYSTEM, "SaveSyncMethodHint", "P2P sends the saves straight to the other device over the P2P tunnel, with both devices on. Google Drive keeps them in a hidden folder on your Drive, so the other device can pick them up later. Either way, the newer copy of each save wins, and the one it replaces is kept in PSP/SYSTEM/SAVESYNC_BACKUP." });
+	}).Hint({ I18NCat::SYSTEM, "SaveSyncMethodHint", "P2P sends the saves straight to the other device over the P2P tunnel, with both devices on, and keeps the copies it replaces in PSP/SYSTEM/SAVESYNC_BACKUP. Google Drive keeps PSP/SAVEDATA in a PPSSPP_Saves folder on your Drive and syncs on its own, so the other device can pick the saves up later. Either way, the newer copy of each save wins." });
+
+	if (drive) {
+		AddGoogleDriveSyncSettings(page);
+		return;
+	}
+
 	page->Setting(&g_Config.bSaveSyncStates).EnabledFunc([] {
 		return !SaveSync::IsBusy();
 	}).Hint({ I18NCat::SYSTEM, "SaveSyncStatesHint", "Save states are much bigger than game saves. Over P2P, they're only synced if both devices have this on." });
@@ -419,50 +412,17 @@ static void BuildSaveSyncPage(SettingsPage *page) {
 		return parent->Add(new SaveSyncStatusView(T(I18NCat::SYSTEM, "Sync status")));
 	});
 
-	if (!drive) {
-		// The host waits and the client starts, like the tunnel itself.
-		const bool isHost = g_Config.iP2PRole == (int)P2PTunnel::Role::Host;
-		page->Choice(isHost ? "Wait for sync" : "Sync now").EnabledFunc([] {
-			return !SaveSync::IsBusy() && !PSP_IsInited();
-		}).OnClick([isHost](UI::EventParams &e) {
-			if (isHost) {
-				SaveSync::StartP2PHost();
-			} else {
-				SaveSync::StartP2PClient();
-			}
-		}).Hint({ I18NCat::SYSTEM, "SaveSyncP2PHint", "First connect the two devices with the P2P tunnel (Networking settings). Then the host taps \"Wait for sync\", and the client \"Sync now\"." });
-	} else {
-		SaveSync::DriveLogin login = SaveSync::GetDriveLogin();
-		if (login == SaveSync::DriveLogin::NotConfigured) {
-			page->Custom("Google Drive isn't set up in this build", [](UI::ViewGroup *parent) -> UI::View * {
-				NoticeView *notice = parent->Add(new NoticeView(NoticeLevel::WARN, T(I18NCat::SYSTEM, "Google Drive isn't set up in this build"), ""));
-				notice->SetWrapText(true);
-				return notice;
-			});
+	// The host waits and the client starts, like the tunnel itself.
+	const bool isHost = g_Config.iP2PRole == (int)P2PTunnel::Role::Host;
+	page->Choice(isHost ? "Wait for sync" : "Sync now").EnabledFunc([] {
+		return !SaveSync::IsBusy() && !PSP_IsInited();
+	}).OnClick([isHost](UI::EventParams &e) {
+		if (isHost) {
+			SaveSync::StartP2PHost();
 		} else {
-			page->Choice("Sync now").EnabledFunc([] {
-				return !SaveSync::IsBusy() && !PSP_IsInited() && SaveSync::GetDriveLogin() == SaveSync::DriveLogin::SignedIn;
-			}).OnClick([](UI::EventParams &e) {
-				SaveSync::StartDrive();
-			});
-			page->Choice("Sign in to Google Drive").EnabledFunc([] {
-				return SaveSync::GetDriveLogin() == SaveSync::DriveLogin::SignedOut;
-			}).OnClick([](UI::EventParams &e) {
-				SaveSync::StartDriveLogin();
-			}).Hint({ I18NCat::SYSTEM, "DriveSignInHint", "A code appears under Sync status. Open google.com/device on any phone or computer, enter the code, and allow access. PPSSPP can only see its own hidden folder on your Drive." });
-			page->Choice("Open google.com/device", ImageID("I_LINK_OUT")).EnabledFunc([] {
-				return SaveSync::GetDriveLogin() == SaveSync::DriveLogin::WaitingForUser;
-			}).OnClick([](UI::EventParams &e) {
-				std::string url = SaveSync::DriveVerificationUrl();
-				System_LaunchUrl(LaunchUrlType::BROWSER_URL, url.empty() ? "https://www.google.com/device" : url);
-			});
-			page->Choice("Sign out of Google Drive").EnabledFunc([] {
-				return !SaveSync::IsBusy() && SaveSync::GetDriveLogin() != SaveSync::DriveLogin::SignedOut;
-			}).OnClick([](UI::EventParams &e) {
-				SaveSync::DriveSignOut();
-			});
+			SaveSync::StartP2PClient();
 		}
-	}
+	}).Hint({ I18NCat::SYSTEM, "SaveSyncP2PHint", "First connect the two devices with the P2P tunnel (Networking settings). Then the host taps \"Wait for sync\", and the client \"Sync now\"." });
 
 	page->Choice({ I18NCat::DIALOG, "Cancel" }).EnabledFunc([] {
 		return SaveSync::IsBusy();
@@ -553,8 +513,6 @@ void BuildSystemSettings(SettingsPage *page, SystemPageState *state) {
 	});
 	page->Setting(&g_Config.bAutoSaveStateOnExit);
 	page->Link("Save sync", I18NCat::SYSTEM, &BuildSaveSyncPage);
-
-	AddGoogleDriveSyncSettings(page);
 
 	page->Header("PSP storage settings");
 

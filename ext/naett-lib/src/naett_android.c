@@ -61,12 +61,42 @@ static JNIEnv* getEnv() {
     return getEnvAttached(&attached);
 }
 
-static int catch (JNIEnv* env) {
-    int thrown = (*env)->ExceptionCheck(env);
-    if (thrown) {
-        (*env)->ExceptionDescribe(env);
+// PPSSPP: the last exception catch() saw on this thread, as "class: message", for naettGetErrorText.
+static __thread char lastException[512];
+
+static void describeException(JNIEnv* env, jthrowable thrown) {
+    lastException[0] = '\0';
+    jclass clazz = (*env)->GetObjectClass(env, thrown);
+    jmethodID toString = (*env)->GetMethodID(env, clazz, "toString", "()Ljava/lang/String;");
+    (*env)->DeleteLocalRef(env, clazz);
+    if (toString == NULL) {
+        (*env)->ExceptionClear(env);
+        return;
     }
-    return thrown;
+    jstring text = (jstring)(*env)->CallObjectMethod(env, thrown, toString);
+    if ((*env)->ExceptionCheck(env) || text == NULL) {
+        (*env)->ExceptionClear(env);
+        return;
+    }
+    const char* chars = (*env)->GetStringUTFChars(env, text, NULL);
+    if (chars) {
+        strncpy(lastException, chars, sizeof(lastException) - 1);
+        lastException[sizeof(lastException) - 1] = '\0';
+        (*env)->ReleaseStringUTFChars(env, text, chars);
+    }
+    (*env)->DeleteLocalRef(env, text);
+}
+
+static int catch (JNIEnv* env) {
+    jthrowable thrown = (*env)->ExceptionOccurred(env);
+    if (thrown == NULL) {
+        return 0;
+    }
+    (*env)->ExceptionDescribe(env);  // Logs it, and clears it.
+    describeException(env, thrown);
+    LOGE("%s", lastException);
+    (*env)->DeleteLocalRef(env, thrown);
+    return 1;
 }
 
 static jmethodID getMethod(JNIEnv* env, jobject instance, const char* method, const char* sig) {
@@ -151,6 +181,7 @@ static void* processRequest(void* data) {
 
     JNIEnv* env = getEnv();
     (*env)->PushLocalFrame(env, 100);
+    lastException[0] = '\0';
 
     jobject connection = call(env, req->urlObject, "openConnection", "()Ljava/net/URLConnection;");
     if (catch (env)) {
@@ -176,6 +207,18 @@ static void* processRequest(void* data) {
         header = header->next;
     }
 
+    // PPSSPP: set the method and timeouts before getOutputStream, which connects. Upstream set them
+    // after, which HttpURLConnection may refuse once connected, and left a POST with no timeout.
+    jobject methodString = (*env)->NewStringUTF(env, req->options.method);
+    voidCall(env, connection, "setRequestMethod", "(Ljava/lang/String;)V", methodString);
+    if (catch (env)) {
+        res->code = naettConnectionError;
+        goto finally;
+    }
+    voidCall(env, connection, "setConnectTimeout", "(I)V", req->options.timeoutMS);
+    voidCall(env, connection, "setReadTimeout", "(I)V", req->options.timeoutMS);
+    voidCall(env, connection, "setInstanceFollowRedirects", "(Z)V", 1);
+
     jobject outputStream = NULL;
     if (strcmp(req->options.method, "POST") == 0 || strcmp(req->options.method, "PUT") == 0 ||
         strcmp(req->options.method, "PATCH") == 0 || strcmp(req->options.method, "DELETE") == 0) {
@@ -188,10 +231,6 @@ static void* processRequest(void* data) {
             goto finally;
         }
     }
-    jobject methodString = (*env)->NewStringUTF(env, req->options.method);
-    voidCall(env, connection, "setRequestMethod", "(Ljava/lang/String;)V", methodString);
-    voidCall(env, connection, "setConnectTimeout", "(I)V", req->options.timeoutMS);
-    voidCall(env, connection, "setInstanceFollowRedirects", "(Z)V", 1);
 
     voidCall(env, connection, "connect", "()V");
     if (catch (env)) {
@@ -314,6 +353,9 @@ static void* processRequest(void* data) {
     res->code = statusCode;
 
 finally:
+    if (res->code < 0) {
+        strncpy(res->errorText, lastException, sizeof(res->errorText) - 1);
+    }
     naettSetComplete(res);
     (*env)->PopLocalFrame(env, NULL);
     JavaVM* vm = getVM();

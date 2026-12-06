@@ -158,6 +158,7 @@ static std::string RandomToken(size_t bytes) {
 struct HttpResult {
 	int code = 0;
 	std::string body;
+	std::string error;  // Why, when code is negative.
 };
 
 static HttpResult PostForm(const std::string &url, const std::string &form, const std::atomic<bool> &cancel) {
@@ -176,6 +177,7 @@ static HttpResult PostForm(const std::string &url, const std::string &form, cons
 	}
 	request->Join();
 	result.code = request->ResultCode();
+	result.error = request->ErrorText();
 	request->buffer().TakeAll(&result.body);
 	return result;
 }
@@ -197,6 +199,7 @@ static HttpResult Get(const std::string &url, const std::string &accessToken, co
 	}
 	request->Join();
 	result.code = request->ResultCode();
+	result.error = request->ErrorText();
 	request->buffer().TakeAll(&result.body);
 	return result;
 }
@@ -405,8 +408,8 @@ static void SignInThread(SOCKET listener, std::string redirectUri, std::string v
 	std::string refreshToken = reader.ok() ? reader.root().getStringOr("refresh_token", "") : "";
 	std::string accessToken = reader.ok() ? reader.root().getStringOr("access_token", "") : "";
 	if (result.code != 200 || refreshToken.empty() || accessToken.empty()) {
-		ERROR_LOG(Log::System, "Google Drive: token exchange failed (%d): %s", result.code, result.body.c_str());
-		SendFailurePage(client, StringFromFormat("Token exchange: HTTP %d\n", result.code) + result.body);
+		ERROR_LOG(Log::System, "Google Drive: token exchange failed (%d): %s%s", result.code, result.error.c_str(), result.body.c_str());
+		SendFailurePage(client, StringFromFormat("Token exchange: HTTP %d\n", result.code) + result.error + result.body);
 		closesocket(client);
 		SetError(State::SignedOut, "Sign-in failed");
 		return;

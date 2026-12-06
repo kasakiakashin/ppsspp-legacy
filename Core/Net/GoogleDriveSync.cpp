@@ -41,6 +41,7 @@
 #include "Core/Net/GoogleDriveAuth.h"
 #include "Core/Net/GoogleDriveConfig.h"
 #include "Core/Net/GoogleDriveSync.h"
+#include "Core/SaveSync.h"
 #include "Core/System.h"
 
 namespace GoogleDriveSync {
@@ -264,7 +265,7 @@ bool IsBusy() {
 }
 
 bool IsActive() {
-	return g_Config.bEnableGDriveSync && GoogleDriveAuth::GetState() == GoogleDriveAuth::State::SignedIn;
+	return g_Config.iSaveSyncMethod == (int)SaveSync::Method::GoogleDrive && GoogleDriveAuth::GetState() == GoogleDriveAuth::State::SignedIn;
 }
 
 // ----- Drive calls -----
