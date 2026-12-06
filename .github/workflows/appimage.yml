@@ -78,7 +78,16 @@ jobs:
         env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-        run: python3 Tools/write_gdrive_config.py || python Tools/write_gdrive_config.py
+        # No Python in this container: what Tools/write_gdrive_config.py does, in shell.
+        run: |
+          id=$(printf %s "$GDRIVE_CLIENT_ID" | tr -d '"[:space:]')
+          secret=$(printf %s "$GDRIVE_CLIENT_SECRET" | tr -d '"[:space:]')
+          if [ -n "$id" ] && [ -n "$secret" ]; then
+            printf '#pragma once\n#define GOOGLE_CLIENT_ID_DESKTOP "%s"\n#define GOOGLE_CLIENT_SECRET_DESKTOP "%s"\n' "$id" "$secret" > Core/Net/GoogleDriveConfig.local.h
+            echo "Wrote Core/Net/GoogleDriveConfig.local.h"
+          else
+            echo "GDRIVE_CLIENT_ID / GDRIVE_CLIENT_SECRET not set, building without Google Drive sync"
+          fi
 
       - name: Check Valid Version Tags
         id: valid-tags
