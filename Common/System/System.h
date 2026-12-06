@@ -111,6 +111,11 @@ enum class SystemRequestType {
 	// param3: whether to hold the locks that keep the network fast and awake (Android: a low latency
 	// Wi-Fi lock and a multicast lock), while the P2P tunnel is up.
 	SET_NETWORK_LOW_LATENCY_LOCK,
+
+	// param3: whether PPSSPP has to keep running, with network access, while the user is in another
+	// app (Android: a foreground service, with param1 as its notification text). For the Google
+	// sign-in, which waits for the browser to come back.
+	SET_BACKGROUND_TASK_ACTIVE,
 };
 
 // Run a closure on the main thread. Used to safely implement UI that runs on another thread.

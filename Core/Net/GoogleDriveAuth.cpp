@@ -33,6 +33,7 @@
 #include "Common/Log.h"
 #include "Common/Net/HTTPRequest.h"
 #include "Common/StringUtils.h"
+#include "Common/System/Request.h"
 #include "Common/System/System.h"
 #include "Common/Thread/ThreadUtil.h"
 #include "Common/TimeUtil.h"
@@ -374,8 +375,7 @@ static std::string FetchAccountName(const std::string &accessToken) {
 	return email.empty() ? std::string(user.getStringOr("displayName", "")) : email;
 }
 
-static void SignInThread(SOCKET listener, std::string redirectUri, std::string verifier, std::string state) {
-	SetCurrentThreadName("GDriveSignIn");
+static void SignInSteps(SOCKET listener, const std::string &redirectUri, const std::string &verifier, const std::string &state) {
 	std::string requestLine;
 	SOCKET client = INVALID_SOCKET;
 	bool gotRedirect = WaitForRedirect(listener, &requestLine, &client);
@@ -403,7 +403,19 @@ static void SignInThread(SOCKET listener, std::string redirectUri, std::string v
 		"&redirect_uri=" + UrlEncode(redirectUri) +
 		"&code_verifier=" + UrlEncode(verifier) +
 		"&grant_type=authorization_code";
-	HttpResult result = PostForm(kTokenUrl, form, g_cancel);
+	// A failure to connect at all (a negative code) is retried for a while: Android can hold back the
+	// network of an app that's in the background, which PPSSPP is while the browser is in front.
+	// The browser waits for the answer meanwhile, and the code stays good for a few minutes.
+	HttpResult result;
+	const double retryUntil = time_now_d() + 90.0;
+	while (true) {
+		result = PostForm(kTokenUrl, form, g_cancel);
+		if (result.code >= 0 || g_cancel || time_now_d() >= retryUntil) {
+			break;
+		}
+		WARN_LOG(Log::System, "Google Drive: token request couldn't connect (%s), retrying", result.error.c_str());
+		sleep_ms(2000, "gdrive-auth-retry");
+	}
 	json::JsonReader reader(result.body.c_str(), result.body.size());
 	std::string refreshToken = reader.ok() ? reader.root().getStringOr("refresh_token", "") : "";
 	std::string accessToken = reader.ok() ? reader.root().getStringOr("access_token", "") : "";
@@ -428,6 +440,12 @@ static void SignInThread(SOCKET listener, std::string redirectUri, std::string v
 	g_state = State::SignedIn;
 	g_error.clear();
 	INFO_LOG(Log::System, "Google Drive: signed in");
+}
+
+static void SignInThread(SOCKET listener, std::string redirectUri, std::string verifier, std::string state) {
+	SetCurrentThreadName("GDriveSignIn");
+	SignInSteps(listener, redirectUri, verifier, state);
+	System_SetBackgroundTaskActive(false);
 }
 
 void StartSignIn() {
@@ -467,6 +485,9 @@ void StartSignIn() {
 		"&state=" + state;
 
 	SetError(State::WaitingForBrowser, "");
+	// Keeps us alive and online while the browser is in front (Android). Before the browser opens,
+	// since Android won't start it once we're in the background.
+	System_SetBackgroundTaskActive(true, "Esperando o login do Google / Waiting for the Google sign-in");
 	g_thread = std::thread(&SignInThread, listener, redirectUri, verifier, state);
 	System_LaunchUrl(LaunchUrlType::BROWSER_URL, url);
 }

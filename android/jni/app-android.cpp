@@ -1269,6 +1269,10 @@ bool System_MakeRequest(SystemRequestType type, int requestId, const std::string
 	case SystemRequestType::SET_NETWORK_LOW_LATENCY_LOCK:
 		PushCommand("network_low_latency_lock", param3 ? "on" : "off");
 		return true;
+	case SystemRequestType::SET_BACKGROUND_TASK_ACTIVE:
+		// The text after the separator is the notification's.
+		PushCommand("background_task", std::string(param3 ? "on" : "off") + ":@:" + param1);
+		return true;
 	case SystemRequestType::SHOW_FILE_IN_FOLDER:
 		PushCommand("show_folder", param1);
 		return true;

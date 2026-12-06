@@ -225,6 +225,11 @@ inline void System_SetNetworkLowLatencyLock(bool hold) {
 	g_requestManager.MakeSystemRequest(SystemRequestType::SET_NETWORK_LOW_LATENCY_LOCK, NO_REQUESTER_TOKEN, nullptr, nullptr, "", "", (int64_t)hold);
 }
 
+// Only Android does anything with it.
+inline void System_SetBackgroundTaskActive(bool active, std::string_view notificationText = "") {
+	g_requestManager.MakeSystemRequest(SystemRequestType::SET_BACKGROUND_TASK_ACTIVE, NO_REQUESTER_TOKEN, nullptr, nullptr, notificationText, "", (int64_t)active);
+}
+
 inline void System_SetWindowTitle(std::string_view param) {
 	g_requestManager.MakeSystemRequest(SystemRequestType::SET_WINDOW_TITLE, NO_REQUESTER_TOKEN, nullptr, nullptr, param, "", 0);
 }

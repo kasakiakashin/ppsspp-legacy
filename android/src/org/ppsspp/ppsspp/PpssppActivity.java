@@ -2194,6 +2194,10 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 		} else if (command.equals("network_low_latency_lock")) {
 			NetworkLockHelper.setHeld(this, params.equals("on"));
 			return true;
+		} else if (command.equals("background_task")) {
+			String[] parts = params.split(":@:", 2);
+			BackgroundTaskService.setRunning(this, parts[0].equals("on"), parts.length > 1 ? parts[1] : "");
+			return true;
 		} else if (command.equals("testException")) {
 			try {
 				throw new Exception();
