@@ -277,17 +277,34 @@ static const char kSuccessPage[] =
 	"<p>Voc\xC3\xAA j\xC3\xA1 pode fechar esta aba. / Google account connected to PPSSPP. You can close this tab.</p>"
 	"</div></body></html>";
 
-static const char kFailurePage[] =
+static const char kFailurePageStart[] =
 	"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>PPSSPP</title>"
+	"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
 	"<style>body{background:#16181d;color:#e8eaf0;font-family:sans-serif;display:flex;align-items:center;"
-	"justify-content:center;height:100vh;margin:0;text-align:center}</style></head><body><div>"
-	"<h1>N\xC3\xA3o foi poss\xC3\xADvel conectar a conta Google.</h1><p>Couldn't connect the Google account. Go back to PPSSPP and try again.</p>"
-	"</div></body></html>";
+	"justify-content:center;height:100vh;margin:0;text-align:center}pre{color:#9aa1b0;white-space:pre-wrap;"
+	"word-break:break-all;text-align:left;max-width:90vw}</style></head><body><div>"
+	"<h1>N\xC3\xA3o foi poss\xC3\xADvel conectar a conta Google.</h1><p>Couldn't connect the Google account. Go back to PPSSPP and try again.</p><pre>";
+static const char kFailurePageEnd[] = "</pre></div></body></html>";
 
-static void SendPage(SOCKET fd, const char *page) {
-	std::string response = StringFromFormat("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", (int)strlen(page));
+static void SendPage(SOCKET fd, std::string_view page) {
+	std::string response = StringFromFormat("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", (int)page.size());
 	response += page;
 	send(fd, response.data(), (int)response.size(), MSG_NOSIGNAL);
+}
+
+// The failure page, with what went wrong (Google's error reply, say) so a screenshot of it says why.
+static void SendFailurePage(SOCKET fd, std::string_view detail) {
+	std::string page = kFailurePageStart;
+	for (char c : detail.substr(0, 2000)) {
+		switch (c) {
+		case '<': page += "&lt;"; break;
+		case '>': page += "&gt;"; break;
+		case '&': page += "&amp;"; break;
+		default: page.push_back(c); break;
+		}
+	}
+	page += kFailurePageEnd;
+	SendPage(fd, page);
 }
 
 // Waits for the browser to come back to us, and returns the first line of its request.
@@ -368,9 +385,11 @@ static void SignInThread(SOCKET listener, std::string redirectUri, std::string v
 	std::string code = QueryParam(requestLine, "code");
 	std::string returnedState = QueryParam(requestLine, "state");
 	if (code.empty() || returnedState != state) {
-		SendPage(client, kFailurePage);
-		closesocket(client);
 		std::string error = QueryParam(requestLine, "error");
+		std::string detail = !error.empty() ? "error=" + error : (code.empty() ? "No code in the redirect" : "The state didn't match");
+		ERROR_LOG(Log::System, "Google Drive: sign-in redirect failed: %s", detail.c_str());
+		SendFailurePage(client, detail);
+		closesocket(client);
 		SetError(State::SignedOut, error == "access_denied" ? "Sign-in was declined" : "Sign-in failed");
 		return;
 	}
@@ -387,7 +406,7 @@ static void SignInThread(SOCKET listener, std::string redirectUri, std::string v
 	std::string accessToken = reader.ok() ? reader.root().getStringOr("access_token", "") : "";
 	if (result.code != 200 || refreshToken.empty() || accessToken.empty()) {
 		ERROR_LOG(Log::System, "Google Drive: token exchange failed (%d): %s", result.code, result.body.c_str());
-		SendPage(client, kFailurePage);
+		SendFailurePage(client, StringFromFormat("Token exchange: HTTP %d\n", result.code) + result.body);
 		closesocket(client);
 		SetError(State::SignedOut, "Sign-in failed");
 		return;
