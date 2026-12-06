@@ -154,3 +154,6 @@ cmake-build-*/
 /.vscode/
 
 __pycache__
+
+# Google Drive sync client (see GOOGLE_DRIVE_SETUP.md)
+Core/Net/GoogleDriveConfig.local.h

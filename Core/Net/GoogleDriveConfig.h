@@ -29,8 +29,15 @@
 // The secret of a Desktop client isn't secret: anyone can pull it out of an app they installed,
 // and Google knows that. It still has to be sent with the token requests.
 //
-// You can also define them on the compiler command line instead of editing this file, e.g.
-// -DGOOGLE_CLIENT_ID_DESKTOP="\"1234-abc.apps.googleusercontent.com\"".
+// Rather than editing this file, you can put the two defines in Core/Net/GoogleDriveConfig.local.h,
+// which git ignores, so your client doesn't end up in commits. Or define them on the compiler
+// command line, e.g. -DGOOGLE_CLIENT_ID_DESKTOP="\"1234-abc.apps.googleusercontent.com\"".
+
+#if defined(__has_include)
+#if __has_include("Core/Net/GoogleDriveConfig.local.h")
+#include "Core/Net/GoogleDriveConfig.local.h"
+#endif
+#endif
 
 #ifndef GOOGLE_CLIENT_ID_DESKTOP
 #define GOOGLE_CLIENT_ID_DESKTOP "YOUR_DESKTOP_CLIENT_ID.apps.googleusercontent.com"
