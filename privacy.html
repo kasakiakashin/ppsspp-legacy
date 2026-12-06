@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Política de privacidade - PPSSPP Legacy</title>
+<style>
+body{background:#16181d;color:#e8eaf0;font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:32px 20px;line-height:1.6}
+a{color:#8ab4ff}h1{font-size:1.6em}h2{font-size:1.2em;margin-top:1.6em}.sub{color:#9aa1b0}
+</style>
+</head>
+<body>
+<p><a href="index.html">← PPSSPP Legacy</a></p>
+<h1>Política de privacidade</h1>
+<p class="sub">Última atualização: 6 de dezembro de 2026</p>
+
+<p>Esta política vale para o app PPSSPP Legacy (Android e Windows) e para o recurso de sincronização dos saves com o Google Drive.</p>
+
+<h2>Quais dados o app acessa</h2>
+<ul>
+<li><b>Arquivos no seu Google Drive:</b> só com a permissão <code>drive.file</code>, que deixa o app ver e alterar
+apenas os arquivos e pastas que ele mesmo criou (a pasta <code>PPSSPP_Saves</code> e o que há dentro dela).
+O app não consegue ver nenhum outro arquivo do seu Drive.</li>
+<li><b>O nome e o e-mail da sua conta Google:</b> lidos uma vez, ao conectar, só para mostrar nas configurações qual conta está conectada.</li>
+<li><b>Os saves dos seus jogos:</b> os arquivos da pasta <code>PSP/SAVEDATA</code> do aparelho, que o app envia e baixa do seu próprio Drive.</li>
+</ul>
+
+<h2>Onde os dados ficam</h2>
+<ul>
+<li>A autorização do Google (o token de atualização) e o nome da conta ficam só no seu aparelho, no arquivo
+<code>PSP/SYSTEM/ppsspp_gdrive.json</code>.</li>
+<li>Os saves ficam no seu aparelho e na sua própria conta do Google Drive.</li>
+<li>O app não tem servidores próprios. Ele fala diretamente com o Google, e nenhum dado é enviado ao desenvolvedor ou a terceiros.</li>
+<li>Não há anúncios, análise de uso nem venda de dados.</li>
+</ul>
+
+<h2>Como os dados do Google são usados</h2>
+<p>Os dados recebidos das APIs do Google são usados só para sincronizar os seus saves e mostrar a conta conectada.
+O uso e a transferência dessas informações seguem a
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Política de dados do usuário dos serviços de API do Google</a>,
+incluindo os requisitos de uso limitado.</p>
+
+<h2>Como remover o acesso</h2>
+<ul>
+<li>No app: Configurações → Sistema → Save sync → <b>Desconectar conta Google</b>. Isso apaga o token do aparelho e revoga o acesso no Google.</li>
+<li>Na sua conta Google: <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+<li>A pasta <code>PPSSPP_Saves</code> continua no seu Drive até você apagá-la.</li>
+</ul>
+
+<h2>Contato</h2>
+<p>Dúvidas ou pedidos: abra uma issue em <a href="https://github.com/kasakiakashin/ppsspp-legacy/issues">github.com/kasakiakashin/ppsspp-legacy/issues</a>.</p>
+
+<hr>
+<h1>Privacy policy (English)</h1>
+<p>PPSSPP Legacy can sync your game saves with your Google Drive. It uses only the <code>drive.file</code> permission,
+so it can see and change only the files and folders it created (the <code>PPSSPP_Saves</code> folder). It reads your
+Google account's name and email once, to show which account is connected. The Google authorization token and the
+account name are stored only on your device (<code>PSP/SYSTEM/ppsspp_gdrive.json</code>). The app has no servers of its
+own: it talks to Google directly, and no data is sent to the developer or anyone else. There are no ads or analytics.
+Data received from Google APIs is used only to sync your saves and show the connected account, and its use and transfer
+adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+including the Limited Use requirements. To remove access, tap <b>Disconnect Google account</b> in the app, or visit
+<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Contact:
+<a href="https://github.com/kasakiakashin/ppsspp-legacy/issues">GitHub issues</a>.</p>
+</body>
+</html>
