@@ -5,8 +5,9 @@
 import os
 import sys
 
-client_id = os.environ.get("GDRIVE_CLIENT_ID", "").strip()
-client_secret = os.environ.get("GDRIVE_CLIENT_SECRET", "").strip()
+# Quotes around a value are easy to paste in along with it (it's copied from a #define).
+client_id = os.environ.get("GDRIVE_CLIENT_ID", "").strip().strip('"').strip()
+client_secret = os.environ.get("GDRIVE_CLIENT_SECRET", "").strip().strip('"').strip()
 if not client_id or not client_secret:
 	print("GDRIVE_CLIENT_ID / GDRIVE_CLIENT_SECRET not set, building without Google Drive sync")
 	sys.exit(0)
