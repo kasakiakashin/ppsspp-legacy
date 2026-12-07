@@ -24,6 +24,11 @@ public:
 
 class StringWriter;
 
+// For the "Right stick as D-pad" setting: the D-pad buttons (CTRL_UP and so on) a stick position
+// (-1..1, up positive) holds down, given the ones it held before. A direction goes down past half
+// the stick's travel and comes back up below a third of it, so it doesn't flicker on the edge.
+int StickToDpadButtons(float x, float y, int previousButtons);
+
 // Utilities for mapping input events to PSP inputs and virtual keys.
 // Main use is of course from EmuScreen.cpp, but also useful from control settings etc.
 class ControlMapper {
@@ -110,6 +115,9 @@ private:
 
 	float history_[2][2]{};
 	float converted_[2][2]{};  // for debug display
+
+	// The D-pad buttons the right stick holds down, with "Right stick as D-pad" on.
+	int rightStickDpad_ = 0;
 
 	// Mappable auto-rotation. Useful for keyboard/dpad->analog in a few games.
 	bool autoRotatingAnalogCW_ = false;

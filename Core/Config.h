@@ -598,6 +598,10 @@ public:
 	// Sets up how much the analog limiter button restricts digital->analog input.
 	float fAnalogLimiterDeadzone;
 
+	// The PSP has one stick, so most games ignore a second one: press the D-pad with it instead,
+	// which many games turn the camera with.
+	bool bRightStickAsDpad;
+
 	// Thresholds for triggers and stick when mapped to digital button inputs.
 	float fAnalogTriggerThreshold;
 	float fAnalogStickThreshold;

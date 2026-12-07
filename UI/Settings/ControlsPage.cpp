@@ -78,6 +78,7 @@ void BuildControlsSettings(SettingsPage *page) {
 	page->Header("Analog to digital mapping");
 	page->Setting(&g_Config.fAnalogTriggerThreshold);
 	page->Setting(&g_Config.fAnalogStickThreshold);
+	page->Setting(&g_Config.bRightStickAsDpad).Hint({ I18NCat::CONTROLS, "RightStickAsDpad Tip", "The PSP has only one stick, so games ignore the right stick of your controller. With this on, it presses the D-pad instead, which many games turn the camera with. You can turn it on for just one game in its game settings." });
 
 	// TVs don't have touch control, at least not yet.
 	if ((deviceType != DEVICE_TYPE_TV) && (deviceType != DEVICE_TYPE_VR)) {

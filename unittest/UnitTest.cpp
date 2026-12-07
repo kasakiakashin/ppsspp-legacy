@@ -5248,6 +5248,27 @@ static bool TestFpsPatch() {
 	return true;
 }
 
+static bool TestStickToDpad() {
+	// Centered and small pushes hold nothing.
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, 0.0f, 0), 0);
+	EXPECT_EQ_INT(StickToDpadButtons(0.4f, -0.4f, 0), 0);
+	// Up is positive Y.
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, 1.0f, 0), CTRL_UP);
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, -1.0f, 0), CTRL_DOWN);
+	EXPECT_EQ_INT(StickToDpadButtons(-1.0f, 0.0f, 0), CTRL_LEFT);
+	EXPECT_EQ_INT(StickToDpadButtons(1.0f, 0.0f, 0), CTRL_RIGHT);
+	// Diagonals hold two.
+	EXPECT_EQ_INT(StickToDpadButtons(0.7f, 0.7f, 0), CTRL_UP | CTRL_RIGHT);
+	EXPECT_EQ_INT(StickToDpadButtons(-0.7f, -0.7f, 0), CTRL_DOWN | CTRL_LEFT);
+	// Hysteresis: 0.4 doesn't press, but keeps a held direction held. 0.3 lets go.
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, 0.4f, 0), 0);
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, 0.4f, CTRL_UP), CTRL_UP);
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, 0.3f, CTRL_UP), 0);
+	// Flipping straight over goes to the other side.
+	EXPECT_EQ_INT(StickToDpadButtons(0.0f, -0.9f, CTRL_UP), CTRL_DOWN);
+	return true;
+}
+
 static bool TestGoogleDriveSync() {
 	using namespace GoogleDriveSync;
 	using Hashes = std::map<std::string, std::string>;
@@ -5681,6 +5702,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(SaveSync),
 	TEST_ITEM(GoogleDriveSync),
 	TEST_ITEM(FpsPatch),
+	TEST_ITEM(StickToDpad),
 };
 
 int main(int argc, const char *argv[]) {

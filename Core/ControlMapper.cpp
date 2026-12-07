@@ -249,9 +249,48 @@ void ControlMapper::UpdateAnalogOutput(int stick) {
 	}
 	converted_[stick][0] = x;
 	converted_[stick][1] = y;
+
+	if (stick == CTRL_STICK_RIGHT && (g_Config.bRightStickAsDpad || rightStickDpad_ != 0)) {
+		// Turning the setting off lets go of whatever the stick still held.
+		int buttons = g_Config.bRightStickAsDpad ? StickToDpadButtons(x, y, rightStickDpad_) : 0;
+		int pressed = buttons & ~rightStickDpad_;
+		int released = rightStickDpad_ & ~buttons;
+		rightStickDpad_ = buttons;
+		if (pressed || released) {
+			for (auto listener : listeners_) {
+				listener->UpdatePSPButtons(pressed, released);
+			}
+		}
+		if (g_Config.bRightStickAsDpad) {
+			// Not as a stick too: a game patched to read it would get the same push twice.
+			x = 0.0f;
+			y = 0.0f;
+		}
+	}
+
 	for (auto listener : listeners_) {
 		listener->SetPSPAnalog(iInternalScreenRotationCached_, stick, x, y);
 	}
+}
+
+int StickToDpadButtons(float x, float y, int previousButtons) {
+	const float pressAt = 0.5f;
+	const float releaseAt = 0.35f;
+	auto held = [&](float value, int button) {
+		return value >= ((previousButtons & button) ? releaseAt : pressAt);
+	};
+	int buttons = 0;
+	if (held(y, CTRL_UP)) {
+		buttons |= CTRL_UP;
+	} else if (held(-y, CTRL_DOWN)) {
+		buttons |= CTRL_DOWN;
+	}
+	if (held(x, CTRL_RIGHT)) {
+		buttons |= CTRL_RIGHT;
+	} else if (held(-x, CTRL_LEFT)) {
+		buttons |= CTRL_LEFT;
+	}
+	return buttons;
 }
 
 void ControlMapper::ForceReleaseVKey(int vkey) {
