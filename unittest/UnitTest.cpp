@@ -5266,6 +5266,17 @@ static bool TestStickToDpad() {
 	EXPECT_EQ_INT(StickToDpadButtons(0.0f, 0.3f, CTRL_UP), 0);
 	// Flipping straight over goes to the other side.
 	EXPECT_EQ_INT(StickToDpadButtons(0.0f, -0.9f, CTRL_UP), CTRL_DOWN);
+
+	// Full sensitivity holds the D-pad the whole pulse, however light the push.
+	EXPECT_EQ_INT(DpadPulseOnFrames(1.0f, 1.0f, 10), 10);
+	EXPECT_EQ_INT(DpadPulseOnFrames(0.5f, 1.0f, 10), 10);
+	// Half sensitivity: half the pulse at a full push, about a sixth at a light one.
+	EXPECT_EQ_INT(DpadPulseOnFrames(1.0f, 0.5f, 10), 5);
+	EXPECT_EQ_INT(DpadPulseOnFrames(0.5f, 0.5f, 10), 2);
+	// A harder push never holds it for less.
+	EXPECT_TRUE(DpadPulseOnFrames(0.8f, 0.5f, 10) >= DpadPulseOnFrames(0.6f, 0.5f, 10));
+	// Never less than a frame, so the lowest setting still moves.
+	EXPECT_EQ_INT(DpadPulseOnFrames(0.5f, 0.1f, 10), 1);
 	return true;
 }
 

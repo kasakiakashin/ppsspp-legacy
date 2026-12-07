@@ -253,14 +253,13 @@ void ControlMapper::UpdateAnalogOutput(int stick) {
 	if (stick == CTRL_STICK_RIGHT && (g_Config.bRightStickAsDpad || rightStickDpad_ != 0)) {
 		// Turning the setting off lets go of whatever the stick still held.
 		int buttons = g_Config.bRightStickAsDpad ? StickToDpadButtons(x, y, rightStickDpad_) : 0;
-		int pressed = buttons & ~rightStickDpad_;
-		int released = rightStickDpad_ & ~buttons;
-		rightStickDpad_ = buttons;
-		if (pressed || released) {
-			for (auto listener : listeners_) {
-				listener->UpdatePSPButtons(pressed, released);
-			}
+		if (buttons != 0 && rightStickDpad_ == 0) {
+			// Start a pulse, so a push presses right away.
+			rightStickPulseFrame_ = 0;
 		}
+		rightStickDpad_ = buttons;
+		rightStickMagnitude_ = std::max(fabsf(x), fabsf(y));
+		ApplyRightStickDpad();
 		if (g_Config.bRightStickAsDpad) {
 			// Not as a stick too: a game patched to read it would get the same push twice.
 			x = 0.0f;
@@ -271,6 +270,37 @@ void ControlMapper::UpdateAnalogOutput(int stick) {
 	for (auto listener : listeners_) {
 		listener->SetPSPAnalog(iInternalScreenRotationCached_, stick, x, y);
 	}
+}
+
+void ControlMapper::ApplyRightStickDpad() {
+	int buttons = rightStickDpad_;
+	if (buttons != 0) {
+		const int onFrames = DpadPulseOnFrames(rightStickMagnitude_, g_Config.fRightStickDpadSensitivity, kDpadPulsePeriod);
+		if (rightStickPulseFrame_ % kDpadPulsePeriod >= onFrames) {
+			buttons = 0;
+		}
+	}
+	int pressed = buttons & ~rightStickDpadOut_;
+	int released = rightStickDpadOut_ & ~buttons;
+	rightStickDpadOut_ = buttons;
+	if (pressed || released) {
+		for (auto listener : listeners_) {
+			listener->UpdatePSPButtons(pressed, released);
+		}
+	}
+}
+
+int DpadPulseOnFrames(float magnitude, float sensitivity, int period) {
+	if (sensitivity >= 0.995f) {
+		// Full sensitivity is the plain D-pad, held for as long as the stick is pushed.
+		return period;
+	}
+	// From a third of the strength just past the press point, to all of it near the edge.
+	const float push = std::min(1.0f, std::max(0.0f, (magnitude - 0.5f) / 0.45f));
+	const float strength = 0.35f + 0.65f * push;
+	const float duty = std::min(1.0f, std::max(0.0f, sensitivity)) * strength;
+	const int frames = (int)(duty * period + 0.5f);
+	return std::min(period, std::max(1, frames));
 }
 
 int StickToDpadButtons(float x, float y, int previousButtons) {
@@ -849,6 +879,15 @@ void ControlMapper::UpdateConfig(const DisplayLayoutConfig &config) {
 }
 
 void ControlMapper::UpdateAutoMovements(double now) {
+	{
+		// Once a frame: the next step of the right stick's D-pad pulse.
+		std::lock_guard<std::mutex> guard(mutex_);
+		if (rightStickDpad_ != 0 || rightStickDpadOut_ != 0) {
+			rightStickPulseFrame_++;
+			ApplyRightStickDpad();
+		}
+	}
+
 	if (autoRotatingAnalogCW_) {
 		// Clamp to a square
 		float x = std::min(1.0f, std::max(-1.0f, 1.42f * (float)cos(now * -g_Config.fAnalogAutoRotSpeed)));

@@ -29,6 +29,13 @@ class StringWriter;
 // the stick's travel and comes back up below a third of it, so it doesn't flicker on the edge.
 int StickToDpadButtons(float x, float y, int previousButtons);
 
+// How many frames of each pulse of `period` frames the right stick's D-pad is held, for a stick
+// pushed `magnitude` (0..1) far and a sensitivity of 0..1. At full sensitivity it's held the whole
+// time. Below that, the lower the sensitivity and the lighter the push, the fewer frames, which
+// turns the camera slower. Always at least one frame.
+int DpadPulseOnFrames(float magnitude, float sensitivity, int period);
+static const int kDpadPulsePeriod = 10;
+
 // Utilities for mapping input events to PSP inputs and virtual keys.
 // Main use is of course from EmuScreen.cpp, but also useful from control settings etc.
 class ControlMapper {
@@ -116,8 +123,13 @@ private:
 	float history_[2][2]{};
 	float converted_[2][2]{};  // for debug display
 
-	// The D-pad buttons the right stick holds down, with "Right stick as D-pad" on.
+	// With "Right stick as D-pad" on: the directions the right stick points in, how far it's pushed,
+	// and the buttons actually held right now (the directions, pulsed by the sensitivity).
+	void ApplyRightStickDpad();
 	int rightStickDpad_ = 0;
+	float rightStickMagnitude_ = 0.0f;
+	int rightStickDpadOut_ = 0;
+	int rightStickPulseFrame_ = 0;
 
 	// Mappable auto-rotation. Useful for keyboard/dpad->analog in a few games.
 	bool autoRotatingAnalogCW_ = false;

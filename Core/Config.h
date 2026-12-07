@@ -601,6 +601,8 @@ public:
 	// The PSP has one stick, so most games ignore a second one: press the D-pad with it instead,
 	// which many games turn the camera with.
 	bool bRightStickAsDpad;
+	// 0.1..1: below 1, the D-pad pulses instead of staying down, so the camera turns slower.
+	float fRightStickDpadSensitivity;
 
 	// Thresholds for triggers and stick when mapped to digital button inputs.
 	float fAnalogTriggerThreshold;
