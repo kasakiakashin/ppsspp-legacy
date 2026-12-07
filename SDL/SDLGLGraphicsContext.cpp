@@ -378,7 +378,7 @@ SDL_Window *CreateSDLGLWindowAndContext(int x, int y, int w, int h, int mode, in
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 		SetGLCoreContext(true);
 #endif
-		window = SDL_CreateWindow("PPSSPP", w, h, (SDL_WindowFlags)mode);
+		window = SDL_CreateWindow("PPSSPP Legacy", w, h, (SDL_WindowFlags)mode);
 		if (!window) {
 			// Definitely don't shutdown here: we'll keep trying more GL versions.
 			if (errorMessage) {
@@ -408,7 +408,7 @@ SDL_Window *CreateSDLGLWindowAndContext(int x, int y, int w, int h, int mode, in
 
 		_dbg_assert_(window == nullptr);
 
-		window = SDL_CreateWindow("PPSSPP", w, h, (SDL_WindowFlags)mode);
+		window = SDL_CreateWindow("PPSSPP Legacy", w, h, (SDL_WindowFlags)mode);
 		if (window == nullptr) {
 			if (errorMessage) {
 				*errorMessage += StringFromFormat("SDL_CreateWindow failed: %s\n", SDL_GetError());

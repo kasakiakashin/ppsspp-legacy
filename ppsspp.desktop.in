@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=@TargetBin@
+Name=PPSSPP Legacy
 Exec=@TargetBin@
 Icon=ppsspp
 Type=Application
