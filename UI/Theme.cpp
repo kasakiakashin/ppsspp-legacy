@@ -40,9 +40,9 @@ struct ThemeInfo {
 	uint32_t uItemStyleFg = 0xFFFFFFFF;
 	uint32_t uItemStyleBg = 0x55000000;
 	uint32_t uItemFocusedStyleFg = 0xFFFFFFFF;
-	uint32_t uItemFocusedStyleBg = 0xFFEDC24C;
+	uint32_t uItemFocusedStyleBg = 0xFF574CED;
 	uint32_t uItemDownStyleFg = 0xFFFFFFFF;
-	uint32_t uItemDownStyleBg = 0xFFBD9939;
+	uint32_t uItemDownStyleBg = 0xFF4139BD;
 	uint32_t uItemDisabledStyleFg = 0x80EEEEEE;
 	uint32_t uItemDisabledStyleBg = 0x55000000;
 
@@ -51,17 +51,17 @@ struct ThemeInfo {
 	uint32_t uInfoStyleFg = 0xFFFFFFFF;
 	uint32_t uInfoStyleBg = 0x00000000;
 	uint32_t uPopupStyleFg = 0xFFFFFFFF;
-	uint32_t uPopupStyleBg = 0xFF5E4D1F;
+	uint32_t uPopupStyleBg = 0xFF231F5E;
 	uint32_t uPopupTitleStyleFg = 0xFFFFFFFF;
 	uint32_t uPopupTitleStyleBg = 0x00000000;  // default to invisible
 	uint32_t uTooltipStyleFg = 0xFFFFFFFF;
 	uint32_t uTooltipStyleBg = 0xC0303030;
 	uint32_t uCollapsibleHeaderStyleFg = 0xFFFFFFFF;
 	uint32_t uCollapsibleHeaderStyleBg = 0x55000000;
-	uint32_t uBackgroundColor = 0xFF754D24;
+	uint32_t uBackgroundColor = 0xFF302475;
 	uint32_t uScrollbarColor = 0x80FFFFFF;
 	uint32_t uPopupSliderColor = 0xFFFFFFFF;
-	uint32_t uPopupSliderFocusedColor = 0xFFEDC24C;
+	uint32_t uPopupSliderFocusedColor = 0xFF574CED;
 	float choiceRoundRadius = 12.0f;
 
 	bool operator == (const std::string &other) {

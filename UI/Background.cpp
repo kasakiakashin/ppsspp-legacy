@@ -429,7 +429,7 @@ void DrawBackground(UIContext &dc, float alpha, Lin::Vec3 focus) {
 		dc.Flush();
 		dc.RebindTexture();
 	} else {
-		// I_BG original color: 0xFF754D24
+		// I_BG original color: 0xFF302475
 		ImageID img = ImageID("I_BG");
 		dc.Begin();
 		dc.Draw()->DrawImageStretch(img, dc.GetBounds(), bgColor & dc.GetTheme().backgroundColor);
