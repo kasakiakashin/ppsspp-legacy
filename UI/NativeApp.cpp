@@ -1346,6 +1346,9 @@ void NativeFrame(GraphicsContext *graphicsContext) {
 		UpdateUIState(UISTATE_MENU);
 	Core_StateProcessed();
 
+	// The P2P tunnel's messages and the ticket to copy, before a hidden window returns below.
+	P2PTunnel::Update();
+
 	if (System_GetPropertyInt(SYSPROP_DEVICE_TYPE) == DEVICE_TYPE_DESKTOP) {
 		if (g_windowHidden && g_Config.bPauseWhenMinimized) {
 			sleep_ms(16, "window-hidden");

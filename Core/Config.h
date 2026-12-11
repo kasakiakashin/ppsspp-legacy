@@ -691,11 +691,9 @@ public:
 	int iAdhocSimJitterMs;  // Up to this much more, at random (order is kept).
 	int iAdhocSimLossPercent;  // Datagrams dropped.
 
-	// Native P2P tunnel (Core/HLE/P2PTunnel.h): ad hoc play over ICE, without a VPN or forwarded ports.
+	// Native P2P tunnel (Core/HLE/P2PTunnel.h): ad hoc play over iroh, without a VPN or forwarded ports.
 	bool bEnableP2PTunnel;
 	int iP2PRole;  // P2PTunnel::Role: 0 = host (creates the room), 1 = client (joins).
-	std::string sP2PStunServer;  // host:port
-	std::string sP2PTurnServer;  // Optional relay, user:password@host:port.
 	// Save sync. SaveSync::Method: 0 = P2P (Core/SaveSync.h), 1 = Google Drive (Core/Net/GoogleDriveSync.h),
 	// which syncs on its own whenever it's chosen and signed in.
 	int iSaveSyncMethod;

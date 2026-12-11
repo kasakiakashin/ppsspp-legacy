@@ -17,19 +17,22 @@
 
 #pragma once
 
-// Native P2P tunnel for ad hoc play, without a VPN or forwarded ports.
+// Native P2P tunnel for ad hoc play over the internet, without a VPN or forwarded ports, on iroh
+// (ext/iroh-ppsspp-ffi, a static Rust library).
 //
-// The players connect directly over UDP, using ICE (libjuice) to get through NATs and CGNAT: STUN finds
-// each side's public address, and an optional TURN server relays when no direct path exists. They
-// exchange connection codes (the ICE descriptions, zlib-compressed and in Base64) by copy and paste:
-// the host makes a code, the client pastes it and makes an answer, and the host pastes the answer.
+// The host creates a room and gets a ticket, which it sends to the other players however it likes.
+// A client pastes the ticket and joins. iroh connects them directly over UDP when hole punching
+// works (most NATs, CGNAT included), and through its public relays when it doesn't, encrypted end to
+// end either way (QUIC).
 //
-// Over that path, the tunnel carries the two TCP connections ad hoc play needs to the host's built-in
-// servers: the ad hoc (adhocctl) server on SERVER_PORT and the aemu_postoffice packet relay on
-// AEMU_POSTOFFICE_PORT. KCP makes the UDP path reliable and ordered. With the tunnel on, everybody's
-// PPSSPP uses relay mode against 127.0.0.1: the host's reaches its own servers directly, a client's
-// reaches local listeners that forward to the host. The relay routes the PSP's PDP/PTP traffic by MAC,
-// so the games see the usual ad hoc network, and nothing in sceNetAdhoc changes.
+// Over those connections the tunnel carries the TCP connections ad hoc play needs to the host's
+// built-in servers: the ad hoc (adhocctl) server on SERVER_PORT, the aemu_postoffice packet relay on
+// AEMU_POSTOFFICE_PORT and save sync (Core/SaveSync.h). With the tunnel on, everybody's PPSSPP uses
+// relay mode against 127.0.0.1: the host's reaches its own servers directly, a client's reaches local
+// listeners that forward to the host. The adhocctl server runs the groups and the room discovery, and
+// the relay routes the PSP's PDP/PTP packets by MAC, broadcasts included, to every player, so the
+// games see the usual ad hoc network and nothing in sceNetAdhoc changes. The host is the hub of the
+// star: any number of clients can join one room.
 //
 // Each player gets a virtual address: 10.254.0.1 for the host, 10.254.0.2 and up for the clients. On
 // the host, a client's connections come from the loopback alias 127.254.0.N for its virtual
@@ -37,7 +40,6 @@
 //
 // When the tunnel is off, none of this runs and ad hoc networking works as it always has.
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -50,11 +52,11 @@ enum class Role {
 
 enum class State {
 	Disconnected,
-	Gathering,       // Finding our public address (STUN).
-	WaitingForPeer,  // Our code is ready, waiting for the partner's.
-	Connecting,      // Both codes are in, ICE is checking paths.
-	ConnectedDirect,
-	ConnectedRelay,  // Through a TURN server.
+	Gathering,       // Host: starting up and reaching an iroh relay.
+	WaitingForPeer,  // Host: the room is open, nobody has joined yet.
+	Connecting,      // Client: dialing the room.
+	ConnectedDirect, // At least one peer over a direct UDP path.
+	ConnectedRelay,  // Every peer through an iroh relay.
 	Error,
 };
 
@@ -62,7 +64,7 @@ struct PeerInfo {
 	State state = State::Disconnected;
 	std::string virtualIP;
 	int pingMs = -1;
-	int streams = 0;
+	bool direct = false;
 };
 
 struct Status {
@@ -76,9 +78,11 @@ struct Status {
 	std::vector<PeerInfo> peers;
 };
 
-// Whether the tunnel is turned on in the settings (and networking is). The ad hoc code checks this at
-// the points where it then behaves differently.
+// Whether the tunnel is turned on in the settings (and networking is, and this build has it). The ad
+// hoc code checks this at the points where it then behaves differently.
 bool IsEnabled();
+// Whether this build has the tunnel at all.
+bool IsAvailable();
 Role GetRole();
 
 // The ad hoc server to use: 127.0.0.1 while the tunnel is enabled, the configured one otherwise.
@@ -88,21 +92,24 @@ bool ShouldRunBuiltInServer();
 // The port offset to use: at least 10000 while the tunnel is enabled (Android can't bind below 1024).
 int EffectivePortOffset();
 
-// Host: starts a new connection for one more client and makes its code. Client: does nothing, the
-// client's code comes from SubmitRemoteCode. The code is ready when TakeCodeToCopy returns it.
-void GenerateLocalCode();
-// The partner's code. On the client, the host's code (starts our answer); on the host, a client's
-// answer (starts connecting). Returns false with a message if it's not a valid code.
-bool SubmitRemoteCode(const std::string &code, std::string *error);
-// The most recently made code. Repeats the last one if nothing new was made.
-std::string LastLocalCode();
-// A code that's become ready since the last call, to put on the clipboard. Empty if none.
-std::string TakeCodeToCopy();
+// Makes this device the host and opens a room, or, with one already open, copies its ticket again.
+// The ticket goes to the clipboard as soon as it's ready (see Update).
+void CreateRoom();
+// Makes this device a client and joins the room whose ticket is in text. Returns false with a
+// message if there's no valid ticket in it.
+bool JoinRoom(const std::string &text, std::string *error);
+// Whether text contains a room ticket.
+bool LooksLikeTicket(const std::string &text);
+// The open room's ticket, empty if none.
+std::string CurrentTicket();
 
 // Closes every connection.
 void Disconnect();
-// Stops the tunnel's thread and everything else. At shutdown.
+// Ends the session at shutdown.
 void Shutdown();
+// Once a frame, on the UI thread: shows what happened (connections, the path, errors) on screen,
+// copies a new ticket and holds the Android Wi-Fi lock while a session is on.
+void Update();
 
 Status GetStatus();
 
@@ -111,11 +118,5 @@ Status GetStatus();
 void SetLocalInfo(const std::string &info);
 // What each connected peer last told us (empty if nothing yet). The client has just the host's.
 std::vector<std::string> PeerInfos();
-
-// The connection code format, public for the unit tests. kind is 'O' (the host's offer) or 'A' (a
-// client's answer), slot the client's (1 and up). ParseCode returns false for anything that isn't a
-// valid code, and takes one pasted with extra text or line breaks around or inside it.
-std::string MakeCode(char kind, uint32_t nonce, int slot, const std::string &sdp);
-bool ParseCode(const std::string &input, char *kind, uint32_t *nonce, int *slot, std::string *sdp);
 
 }  // namespace P2PTunnel

@@ -758,9 +758,9 @@ if(WIN32)
 	target_link_libraries(Core ws2_32)
 endif()
 
-if(PPSSPP_P2P_TUNNEL)
-	target_link_libraries(Core juice kcp)
-	target_compile_definitions(Core PRIVATE PPSSPP_P2P_TUNNEL=1)
+if(PPSSPP_IROH_P2P)
+	target_link_libraries(Core iroh_ppsspp)
+	target_compile_definitions(Core PRIVATE PPSSPP_IROH_P2P=1)
 endif()
 
 if(NOT HTTPS_NOT_AVAILABLE)

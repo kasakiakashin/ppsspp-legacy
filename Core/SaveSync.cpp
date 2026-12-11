@@ -46,7 +46,7 @@
 
 namespace SaveSync {
 
-// The tunnel forwards this port from the client to the host (kForwardedPorts in P2PTunnel.cpp).
+// The tunnel forwards this port from the client to the host (PORTS in ext/iroh-ppsspp-ffi/src/lib.rs).
 static const uint16_t kSyncPort = 27314;
 static const char *const kSavedataPrefix = "SAVEDATA/";
 static const char *const kStatePrefix = "PPSSPP_STATE/";

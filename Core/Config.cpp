@@ -1471,8 +1471,6 @@ static constexpr ConfigSetting networkSettings[] = {
 		.Label(I18NCat::NETWORKING, "Enable direct P2P tunnel (no VPN)"),
 	ConfigSetting("P2PRole", SETTING(g_Config, iP2PRole), 0, CfgFlag::DEFAULT)
 		.Label(I18NCat::NETWORKING, "P2P session role").Choices(p2pRoleNames),
-	ConfigSetting("P2PStunServer", SETTING(g_Config, sP2PStunServer), "stun.l.google.com:19302", CfgFlag::DEFAULT),
-	ConfigSetting("P2PTurnServer", SETTING(g_Config, sP2PTurnServer), "", CfgFlag::DEFAULT),
 	ConfigSetting("SaveSyncMethod", SETTING(g_Config, iSaveSyncMethod), 0, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "Sync method").Choices(saveSyncMethodNames),
 	ConfigSetting("SaveSyncStates", SETTING(g_Config, bSaveSyncStates), false, CfgFlag::DEFAULT)

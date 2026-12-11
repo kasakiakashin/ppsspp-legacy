@@ -46,12 +46,6 @@
     <Filter Include="Ext">
       <UniqueIdentifier>{1966d4a4-9a34-4a6c-946a-ebaf33633276}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Ext\libjuice">
-      <UniqueIdentifier>{f6dacc7f-eb90-4d5d-a5c3-6c2db4f81d80}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Ext\kcp">
-      <UniqueIdentifier>{5c0a303a-9080-4bc0-91a2-9c4c33af5b18}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Ext\Snappy">
       <UniqueIdentifier>{0b77054f-7fc7-4c33-ada3-762aecde69e5}</UniqueIdentifier>
     </Filter>
@@ -546,72 +540,6 @@
     </ClCompile>
     <ClCompile Include="HLE\P2PTunnel.cpp">
       <Filter>HLE\Libraries</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\addr.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\agent.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\base64.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\const_time.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\conn.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\conn_mux.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\conn_poll.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\conn_thread.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\crc32.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\hash.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\hmac.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\ice.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\juice.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\log.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\random.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\server.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\stun.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\tcp.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\timestamp.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\turn.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\libjuice\src\udp.c">
-      <Filter>Ext\libjuice</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ext\kcp\ikcp.c">
-      <Filter>Ext\kcp</Filter>
     </ClCompile>
     <ClCompile Include="HLE\sceNetAdhoc.cpp">
       <Filter>HLE\Libraries</Filter>

@@ -1,0 +1,32 @@
+[package]
+name = "iroh-ppsspp-ffi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Static C library: PPSSPP's ad hoc P2P tunnel over iroh (QUIC, hole punching, relays)"
+license = "GPL-2.0-or-later"
+
+[lib]
+name = "iroh_ppsspp"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+iroh = "1.7"
+iroh-tickets = "1.0"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
+
+[features]
+# Hooks for examples/two_peers.rs. Off in PPSSPP's builds.
+test-hooks = []
+
+[[example]]
+name = "two_peers"
+required-features = ["test-hooks"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+debug = false
+strip = "debuginfo"

@@ -100,8 +100,8 @@ MacAddressChooser::MacAddressChooser(RequesterToken token, Path gamePath, std::s
 static std::string_view P2PStateText(P2PTunnel::State state) {
 	auto n = GetI18NCategory(I18NCat::NETWORKING);
 	switch (state) {
-	case P2PTunnel::State::Gathering: return n->T("Discovering NAT (STUN)...");
-	case P2PTunnel::State::WaitingForPeer: return n->T("Waiting for the partner's code");
+	case P2PTunnel::State::Gathering: return n->T("Opening the room...");
+	case P2PTunnel::State::WaitingForPeer: return n->T("Room open, waiting for players");
 	case P2PTunnel::State::Connecting: return n->T("Connecting...");
 	case P2PTunnel::State::ConnectedDirect: return n->T("Connected (direct P2P)");
 	case P2PTunnel::State::ConnectedRelay: return n->T("Connected via relay");
@@ -110,14 +110,10 @@ static std::string_view P2PStateText(P2PTunnel::State state) {
 	}
 }
 
-static void CopyP2PCode(const std::string &code) {
-	auto n = GetI18NCategory(I18NCat::NETWORKING);
-	System_CopyStringToClipboard(code);
-	g_OSD.Show(OSDType::MESSAGE_SUCCESS, n->T("P2P code copied to the clipboard. Send it to your partner."), 4.0f, "p2p-code");
-}
-
-// The tunnel connects with networking off, but games then say WLAN is off, so turn it on.
-static void EnableWlanForP2P() {
+// The tunnel connects with networking off, but games then say WLAN is off, so turn it on. The
+// tunnel setting too, which the room buttons imply.
+static void EnableNetworkingForP2P() {
+	g_Config.bEnableP2PTunnel = true;
 	if (g_Config.bEnableWlan) {
 		return;
 	}
@@ -127,19 +123,22 @@ static void EnableWlanForP2P() {
 	g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Networking turned on for the P2P tunnel"), 3.0f, "p2p-wlan");
 }
 
-static void SubmitP2PCode(std::string_view code) {
+static void JoinP2PRoom(std::string_view ticket) {
 	auto n = GetI18NCategory(I18NCat::NETWORKING);
-	EnableWlanForP2P();
 	std::string error;
-	if (P2PTunnel::SubmitRemoteCode(std::string(code), &error)) {
-		g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Partner's code accepted, connecting..."), 3.0f, "p2p-code");
+	if (!P2PTunnel::LooksLikeTicket(std::string(ticket))) {
+		g_OSD.Show(OSDType::MESSAGE_ERROR, n->T("That's not a room ticket. Copy the whole ticket the host sent."), 5.0f, "p2p-room");
+		return;
+	}
+	EnableNetworkingForP2P();
+	if (P2PTunnel::JoinRoom(std::string(ticket), &error)) {
+		g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Joining the room..."), 3.0f, "p2p-room");
 	} else {
-		g_OSD.Show(OSDType::MESSAGE_ERROR, n->T(error), 4.0f, "p2p-code");
+		g_OSD.Show(OSDType::MESSAGE_ERROR, n->T(error), 5.0f, "p2p-room");
 	}
 }
 
-// The tunnel's state and ping, kept up to date. Also puts a code on the clipboard when the tunnel
-// has made one, since that takes a moment (finding our public address) and must happen on this thread.
+// The tunnel's state, the path and the ping, kept up to date.
 class P2PStatusView : public UI::InfoItem {
 public:
 	P2PStatusView(std::string_view text) : UI::InfoItem(text, "") {
@@ -147,10 +146,6 @@ public:
 	}
 	void Update() override {
 		UI::InfoItem::Update();
-		std::string code = P2PTunnel::TakeCodeToCopy();
-		if (!code.empty()) {
-			CopyP2PCode(code);
-		}
 		double now = time_now_d();
 		if (now - lastRefresh_ >= 0.25) {
 			lastRefresh_ = now;
@@ -173,14 +168,9 @@ private:
 			text += " (" + status.virtualIP + ")";
 		}
 		SetRightText(text);
-		if (!status.error.empty() && status.error != lastError_) {
-			g_OSD.Show(OSDType::MESSAGE_ERROR, n->T(status.error), 5.0f, "p2p-error");
-		}
-		lastError_ = status.error;
 	}
 
 	double lastRefresh_ = 0.0;
-	std::string lastError_;
 };
 
 static void BuildP2PTunnelSettings(SettingsPage *page, std::function<void(UI::EventParams &)> requestLocalNetwork) {
@@ -189,55 +179,66 @@ static void BuildP2PTunnelSettings(SettingsPage *page, std::function<void(UI::Ev
 
 	page->Header("Direct P2P tunnel (no VPN)");
 
+	if (!P2PTunnel::IsAvailable()) {
+		page->Description({ I18NCat::NETWORKING, "P2PTunnelUnavailable", "This build doesn't include the P2P tunnel." });
+		return;
+	}
+
 	page->Setting(&g_Config.bEnableP2PTunnel).EnabledFunc([] {
 		return !PSP_IsInited();
 	}).OnChange([requestLocalNetwork](UI::EventParams &e) {
 		requestLocalNetwork(e);
 		if (g_Config.bEnableP2PTunnel) {
-			EnableWlanForP2P();
+			EnableNetworkingForP2P();
 		} else {
 			P2PTunnel::Disconnect();
 		}
-	}).Hint({ I18NCat::NETWORKING, "P2PTunnelHint", "Play ad hoc over the internet without a VPN or opening router ports. The host makes a code and sends it, the partner pastes it and sends back theirs, and the host pastes that. Overrides the ad hoc server and relay settings above." });
+	}).Hint({ I18NCat::NETWORKING, "P2PTunnelHint", "Play ad hoc over the internet without a VPN or opening router ports. The host creates a room and sends the ticket, the other players paste it to join. Overrides the ad hoc server and relay settings above." });
 
-	page->Setting(&g_Config.iP2PRole).EnabledFunc([] {
-		return g_Config.bEnableP2PTunnel && !PSP_IsInited();
-	}).OnChange([](UI::EventParams &e) {
-		// A session made in the other role is no use now.
-		P2PTunnel::Disconnect();
-	});
+	// Changing roles needs the game restarted (the host runs the ad hoc server), so not mid-game
+	// unless the tunnel was already on in that role.
+	auto canRoom = [](P2PTunnel::Role role) {
+		return !PSP_IsInited() || (g_Config.bEnableP2PTunnel && P2PTunnel::GetRole() == role);
+	};
 
-	page->Choice("Generate / copy P2P code", ImageID("I_FILE_COPY")).Enabled(&g_Config.bEnableP2PTunnel).OnClick([](UI::EventParams &e) {
+	page->Choice("Create P2P room (iroh)", ImageID("I_FILE_COPY")).EnabledFunc([canRoom] {
+		return canRoom(P2PTunnel::Role::Host);
+	}).OnClick([](UI::EventParams &e) {
 		auto n = GetI18NCategory(I18NCat::NETWORKING);
-		if (P2PTunnel::GetRole() == P2PTunnel::Role::Client && P2PTunnel::LastLocalCode().empty()) {
-			g_OSD.Show(OSDType::MESSAGE_INFO, n->T("As the client, first paste the host's code. Your code is made from it."), 4.0f, "p2p-code");
+		EnableNetworkingForP2P();
+		std::string ticket = P2PTunnel::CurrentTicket();
+		if (!ticket.empty() && P2PTunnel::GetRole() == P2PTunnel::Role::Host) {
+			System_CopyStringToClipboard(ticket);
+			g_OSD.Show(OSDType::MESSAGE_SUCCESS, n->T("The ticket was copied to the clipboard. Send it to the other players."), 4.0f, "p2p-room");
 			return;
 		}
-		EnableWlanForP2P();
-		g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Discovering NAT (STUN)..."), 2.0f, "p2p-code");
-		// The status view copies it once it's ready.
-		P2PTunnel::GenerateLocalCode();
-	});
+		g_OSD.Show(OSDType::MESSAGE_INFO, n->T("Opening the room..."), 3.0f, "p2p-room");
+		// The ticket is copied once it's ready (P2PTunnel::Update).
+		P2PTunnel::CreateRoom();
+	}).Hint({ I18NCat::NETWORKING, "P2PCreateRoomHint", "You're the host. The room's ticket is copied to the clipboard: send it to the other players. Keep PPSSPP open while you play." });
 
-	page->Choice("Paste partner's P2P code").Enabled(&g_Config.bEnableP2PTunnel).OnClick([host](UI::EventParams &e) {
+	page->Choice("Join room (paste ticket)").EnabledFunc([canRoom] {
+		return canRoom(P2PTunnel::Role::Client);
+	}).OnClick([host](UI::EventParams &e) {
 		if (System_GetPropertyBool(SYSPROP_HAS_TEXT_CLIPBOARD)) {
 			std::string clipboard = System_GetProperty(SYSPROP_CLIPBOARD_TEXT);
-			if (clipboard.find("PPSSPP-P2P1:") != std::string::npos) {
-				SubmitP2PCode(clipboard);
+			if (P2PTunnel::LooksLikeTicket(clipboard)) {
+				JoinP2PRoom(clipboard);
 				return;
 			}
 		}
-		// No clipboard we can read (Android): the text box takes a paste.
-		System_InputBoxGetString(host->PageRequesterToken(), T(I18NCat::NETWORKING, "Paste partner's P2P code"), "", false, [](std::string_view value, int) {
-			SubmitP2PCode(value);
+		// No ticket on a clipboard we can read (or none we can read at all, as on Android): the text
+		// box takes a paste.
+		System_InputBoxGetString(host->PageRequesterToken(), T(I18NCat::NETWORKING, "Paste the room ticket"), "", false, [](std::string_view value, int) {
+			JoinP2PRoom(value);
 		});
 	});
 
 	if (System_GetPropertyBool(SYSPROP_SUPPORTS_SHARE_TEXT)) {
-		page->Choice("Share P2P code").EnabledFunc([] {
-			return g_Config.bEnableP2PTunnel && !P2PTunnel::LastLocalCode().empty();
+		page->Choice("Share room ticket").EnabledFunc([] {
+			return !P2PTunnel::CurrentTicket().empty();
 		}).OnClick([](UI::EventParams &e) {
-			System_ShareText(P2PTunnel::LastLocalCode());
+			System_ShareText(P2PTunnel::CurrentTicket());
 		});
 	}
 
@@ -245,17 +246,9 @@ static void BuildP2PTunnelSettings(SettingsPage *page, std::function<void(UI::Ev
 		return parent->Add(new P2PStatusView(T(I18NCat::NETWORKING, "P2P connection status")));
 	});
 
-	page->Choice("Disconnect P2P").Enabled(&g_Config.bEnableP2PTunnel).OnClick([](UI::EventParams &e) {
+	page->Choice("Disconnect P2P").OnClick([](UI::EventParams &e) {
 		P2PTunnel::Disconnect();
 	});
-
-	page->Custom("STUN server", [host](UI::ViewGroup *parent) -> UI::View * {
-		return parent->Add(new PopupTextInputChoice(host->PageRequesterToken(), &g_Config.sP2PStunServer, T(I18NCat::NETWORKING, "STUN server"), "", 128, host->PageScreenManager()));
-	}).Enabled(&g_Config.bEnableP2PTunnel);
-
-	page->Custom("TURN relay server (optional)", [host](UI::ViewGroup *parent) -> UI::View * {
-		return parent->Add(new PopupTextInputChoice(host->PageRequesterToken(), &g_Config.sP2PTurnServer, T(I18NCat::NETWORKING, "TURN relay server (optional)"), "", 256, host->PageScreenManager()));
-	}).Enabled(&g_Config.bEnableP2PTunnel).Hint({ I18NCat::NETWORKING, "P2PTurnHint", "user:password@host:port. Only needed when both players are behind strict (symmetric) NATs." });
 }
 
 // The nickname is shown on both the Networking and System tabs.

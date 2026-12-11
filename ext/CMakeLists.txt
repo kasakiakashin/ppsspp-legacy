@@ -127,50 +127,12 @@ add_library(aemu_postoffice_server STATIC
 	${aemu_postoffice_server_obj}
 )
 
-# libjuice (ICE/STUN/TURN) and KCP (reliable UDP), for the native P2P tunnel (Core/HLE/P2PTunnel.cpp).
-# Built here as small static libraries rather than through their own CMakeLists, which default to
-# shared libraries and tests. Not on the Switch, which lacks the sockets API libjuice expects.
-if(NOT USE_LIBNX)
-	set(PPSSPP_P2P_TUNNEL ON CACHE BOOL "Native P2P tunnel for ad hoc play" FORCE)
-	add_library(juice STATIC
-		libjuice/src/addr.c
-		libjuice/src/agent.c
-		libjuice/src/base64.c
-		libjuice/src/const_time.c
-		libjuice/src/conn.c
-		libjuice/src/conn_mux.c
-		libjuice/src/conn_poll.c
-		libjuice/src/conn_thread.c
-		libjuice/src/crc32.c
-		libjuice/src/hash.c
-		libjuice/src/hmac.c
-		libjuice/src/ice.c
-		libjuice/src/juice.c
-		libjuice/src/log.c
-		libjuice/src/random.c
-		libjuice/src/server.c
-		libjuice/src/stun.c
-		libjuice/src/tcp.c
-		libjuice/src/timestamp.c
-		libjuice/src/turn.c
-		libjuice/src/udp.c
-	)
-	target_include_directories(juice PUBLIC libjuice/include PRIVATE libjuice/include/juice)
-	target_compile_definitions(juice PUBLIC JUICE_STATIC)
-	target_compile_definitions(juice PRIVATE JUICE_EXPORTS USE_NETTLE=0 NO_SERVER $<$<CONFIG:Release>:RELEASE=1>)
-	set_target_properties(juice PROPERTIES C_STANDARD 11 POSITION_INDEPENDENT_CODE ON)
-	if(WIN32)
-		target_compile_definitions(juice PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
-		target_link_libraries(juice PRIVATE ws2_32 bcrypt)
-	else()
-		find_package(Threads REQUIRED)
-		target_link_libraries(juice PRIVATE Threads::Threads)
-	endif()
-
-	add_library(kcp STATIC kcp/ikcp.c)
-	set_target_properties(kcp PROPERTIES POSITION_INDEPENDENT_CODE ON)
-else()
-	set(PPSSPP_P2P_TUNNEL OFF CACHE BOOL "Native P2P tunnel for ad hoc play" FORCE)
+# iroh (ext/iroh-ppsspp-ffi, Rust, built with cargo), for the native P2P tunnel
+# (Core/HLE/P2PTunnel.cpp). Without cargo or the Rust target, PPSSPP builds without the tunnel.
+option(USE_IROH_P2P "Native P2P tunnel for ad hoc play, on iroh (needs Rust)" ON)
+set(PPSSPP_IROH_P2P OFF CACHE INTERNAL "")
+if(USE_IROH_P2P AND NOT USE_LIBNX AND NOT LIBRETRO)
+	include(iroh-ppsspp-ffi/iroh.cmake)
 endif()
 
 
