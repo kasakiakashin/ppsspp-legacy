@@ -7,6 +7,13 @@
 
 set(IROH_FFI_DIR ${CMAKE_CURRENT_LIST_DIR})
 
+# Not on Apple platforms yet: the system libraries the Rust side needs there haven't been checked.
+# -DIROH_P2P_APPLE=ON to try.
+if(APPLE AND NOT IROH_P2P_APPLE)
+	message(STATUS "P2P tunnel: not built on Apple platforms yet (-DIROH_P2P_APPLE=ON to try)")
+	return()
+endif()
+
 find_program(CARGO_EXECUTABLE cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{USERPROFILE}/.cargo/bin" "$ENV{HOME}/.cargo/bin")
 find_program(RUSTUP_EXECUTABLE rustup HINTS "$ENV{CARGO_HOME}/bin" "$ENV{USERPROFILE}/.cargo/bin" "$ENV{HOME}/.cargo/bin")
 if(NOT CARGO_EXECUTABLE)
@@ -83,13 +90,19 @@ if(MSVC)
 		list(APPEND IROH_ENV "RUSTFLAGS=-C target-feature=+crt-static")
 	endif()
 elseif(ANDROID)
-	# The C code in the dependencies (ring) builds with the NDK's clang. A static library needs no
-	# linker.
+	# The NDK's clang for the target and API level: for the C code in the dependencies (ring), and as
+	# the linker cargo asks for even for a static library.
 	string(REPLACE "-" "_" IROH_TARGET_UNDERSCORE ${IROH_RUST_TARGET})
+	string(TOUPPER ${IROH_TARGET_UNDERSCORE} IROH_TARGET_UPPER)
+	set(IROH_NDK_CLANG ${ANDROID_TOOLCHAIN_ROOT}/bin/${IROH_CLANG_TARGET}${ANDROID_PLATFORM_LEVEL}-clang)
+	if(CMAKE_HOST_WIN32)
+		set(IROH_NDK_CLANG ${IROH_NDK_CLANG}.cmd)
+	endif()
 	list(APPEND IROH_ENV
-		"CC_${IROH_TARGET_UNDERSCORE}=${CMAKE_C_COMPILER}"
-		"CFLAGS_${IROH_TARGET_UNDERSCORE}=--target=${IROH_CLANG_TARGET}${ANDROID_PLATFORM_LEVEL} -fPIC"
-		"AR_${IROH_TARGET_UNDERSCORE}=${CMAKE_AR}")
+		"CC_${IROH_TARGET_UNDERSCORE}=${IROH_NDK_CLANG}"
+		"CFLAGS_${IROH_TARGET_UNDERSCORE}=-fPIC"
+		"AR_${IROH_TARGET_UNDERSCORE}=${CMAKE_AR}"
+		"CARGO_TARGET_${IROH_TARGET_UPPER}_LINKER=${IROH_NDK_CLANG}")
 endif()
 
 file(GLOB IROH_SOURCES ${IROH_FFI_DIR}/src/*.rs)
@@ -120,7 +133,7 @@ elseif(ANDROID)
 elseif(APPLE)
 	set(IROH_SYSTEM_LIBS "-framework CoreFoundation" "-framework Security" "-framework SystemConfiguration" iconv resolv)
 else()
-	set(IROH_SYSTEM_LIBS pthread dl m)
+	set(IROH_SYSTEM_LIBS pthread dl m rt util)
 endif()
 set_property(TARGET iroh_ppsspp PROPERTY INTERFACE_LINK_LIBRARIES ${IROH_SYSTEM_LIBS})
 
